@@ -1,4 +1,4 @@
-# LIFE-LINK: AI-Powered Emergency Blood & Organ Coordination Platform
+# HEMO LINK: AI-Powered Emergency Blood & Organ Coordination Platform
 
 [![Python](https://img.shields.io/badge/Python-3.12-blue.svg)](https://python.org)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.110+-009688.svg)](https://fastapi.tiangolo.com)
@@ -16,7 +16,7 @@
 
 In high-acuity trauma and surgical emergencies, seconds determine patient survival. Traditional blood requisitions and organ logistics rely on fragmented phone calls between operating rooms, disconnected municipal blood banks, and transit authorities, resulting in critical delays, stock wastage, and uncoordinated emergency response.
 
-**LIFE-LINK** solves this coordination bottleneck with an integrated healthcare coordination network:
+**HEMO LINK** solves this coordination bottleneck with an integrated healthcare coordination network:
 - **Emergency Requisition & Status Tracking:** Automated request dispatch, multi-factor algorithmic matching, and chronological audit trails.
 - **Component-Specific Compatibility Assist:** ABO/Rh(D) antigen-antibody validation enforcing strict clinical safety boundaries.
 - **Predictive AI Analytics:** Demand forecasting, shortage risk scoring (Days of Supply), and cold-chain expiry audits.
@@ -75,7 +75,7 @@ In high-acuity trauma and surgical emergencies, seconds determine patient surviv
 - Node.js 18+ (tested with Node v24)
 
 ### Step 1: Backend Setup & Execution
-In a terminal at `LIFE-LINK/`:
+In a terminal at the `HEMO LINK` project root:
 ```bash
 # 1. Install dependencies
 python -m pip install -r backend/requirements.txt
@@ -144,5 +144,5 @@ python -m pytest backend/tests -v
 
 1. **Synthetic Data Tagging:** All seed data and simulated workflows are tagged with `is_demo: true` to clearly distinguish demo records from actual operations.
 2. **Clinical Decision Support Notice:** Compatibility assistance is decision support only. Qualified laboratory staff must perform patient ABO/Rh verification, antibody screening, and crossmatching prior to transfusion.
-3. **Organ Allocation Authority:** LIFE-LINK provides auxiliary communication and transport tracking. Organ allocation and suitability decisions remain solely with official statutory transplant authorities (NOTTO / ROTTO / SOTTO).
+3. **Organ Allocation Authority:** HEMO LINK provides auxiliary communication and transport tracking. Organ allocation and suitability decisions remain solely with official statutory transplant authorities (NOTTO / ROTTO / SOTTO).
 4. **Honest Development Disclosures:** External SMS and email services honestly disclose development/demo mode instead of fabricating fake delivery confirmations.
