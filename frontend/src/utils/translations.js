@@ -1,0 +1,292 @@
+export const translations = {
+  en: {
+    // Brand
+    brand_name: "HEMO LINK",
+    brand_subtitle: "AI Emergency Blood & Organ Coordination",
+    
+    // Nav
+    nav_home: "Home",
+    nav_find_blood: "Find Blood",
+    nav_blood_map: "Blood Map",
+    nav_camps: "Camps",
+    nav_awareness: "Awareness",
+    nav_organ_portal: "Organ Hub",
+    nav_emergency_req: "Emergency Blood Request",
+    nav_donor_portal: "Donor Portal",
+    nav_login: "Login",
+    nav_register: "Register as Donor",
+    nav_verification: "Verify",
+    nav_admin: "Admin Console",
+    nav_hospital_center: "Hospital",
+    nav_bloodbank_center: "Blood Bank Portal",
+    nav_ai_center: "AI Predictive Suite",
+
+    // Accessibility
+    a11y_high_contrast: "High Contrast",
+    a11y_normal_contrast: "Standard View",
+    a11y_font_size: "Text Size",
+    a11y_lang_select: "Language",
+
+    // Hero & Home
+    hero_title_1: "Every Second Counts.",
+    hero_title_2: "Connecting Blood Donors & Hospitals Instantly.",
+    hero_desc: "HEMO LINK coordinates emergency blood requests, verifies regional blood bank inventories, activates emergency donor callouts, and facilitates authorized organ green corridors.",
+    hero_stat_facilities: "Verified Facilities",
+    hero_stat_units: "Units in Network",
+    hero_stat_volunteers: "Emergency Donors",
+    hero_stat_response: "Avg Transit Response",
+    btn_search_blood: "Check Blood Availability",
+    btn_emergency_requisition: "Submit Emergency Requisition",
+    btn_pledge_organ: "Pledge Organs",
+    btn_find_camps: "Find Nearby Camps",
+
+    // Find Blood
+    find_title: "Public Blood Availability Search",
+    find_subtitle: "Search real-time verified stock across hospitals and regional blood centers",
+    filter_blood_group: "Blood Group",
+    filter_all_groups: "All Blood Groups",
+    filter_component: "Component",
+    filter_all_components: "All Components",
+    filter_facility_type: "Facility Type",
+    filter_all_facilities: "All Facility Types",
+    filter_city: "City / Region",
+    btn_search: "Search Stock",
+    lbl_available_units: "Available Units",
+    lbl_verified_facility: "Verified Facility",
+    lbl_contact: "Contact Facility",
+    lbl_request_now: "Emergency Request",
+    disclaimer_clinical: "CLINICAL DECISION SUPPORT NOTICE: Inventory levels represent operational estimates. In acute medical trauma, submit an emergency hospital requisition immediately.",
+
+    // Blood Map
+    map_title: "Regional Blood & Facility Network Map",
+    map_subtitle: "Geographic visualization of hospitals, blood banks, and live stock adequacy",
+    map_view_toggle_map: "Map Visualization",
+    map_view_toggle_list: "Accessible List Directory",
+    map_legend_high: "Adequate Reserve (>20 units)",
+    map_legend_moderate: "Moderate Reserve (10-20 units)",
+    map_legend_critical: "Critical Shortage (<10 units)",
+
+    // Camps
+    camps_title: "Blood Donation Camps & Drives",
+    camps_subtitle: "Join upcoming voluntary donation camps organized by accredited regional healthcare centers",
+    btn_register_camp: "Register Attendance",
+    camp_target: "Target Units",
+    camp_registered: "Registered Donors",
+    camp_organizer: "Organized by",
+    camp_schedule: "Timings",
+    camp_registered_badge: "Pass Issued",
+
+    // Awareness
+    awareness_title: "Blood & Organ Donation Awareness",
+    awareness_subtitle: "Empowering citizens with medically verified facts, compatibility guides, and life-saving donor education",
+    tab_compatibility: "Blood Compatibility",
+    tab_eligibility: "Who Can Donate?",
+    tab_myths: "Myths vs. Facts",
+    tab_organ_awareness: "Organ Donation & Green Corridor",
+    quiz_title: "Quick 60-Second Eligibility Quiz",
+
+    // Donor Portal
+    donor_dashboard: "Donor Command Center",
+    donor_welcome: "Welcome back",
+    donor_eligibility_status: "Donation Eligibility Status",
+    donor_eligible_now: "Eligible to Donate",
+    donor_cooldown_active: "Rest Period Active",
+    donor_next_eligible: "Next Eligible Date",
+    donor_total_donated: "Total Units Donated",
+    donor_lives_saved: "Estimated Lives Impacted",
+    donor_appointments: "Upcoming Appointments",
+    donor_history: "Donation History",
+    donor_profile: "Donor Profile & Preferences",
+    donor_emergency_alerts: "Emergency Blood Alerts",
+    donor_emergency_network: "Emergency Donor Network",
+    btn_book_appointment: "Schedule Donation",
+    btn_respond_alert: "Respond to Alert",
+    btn_accept: "Accept - Heading to Facility",
+    btn_decline: "Unable to Attend",
+
+    // Organ Coordination
+    organ_title: "Organ Donation & Green Corridor Coordination",
+    organ_subtitle: "Authorized transplant logistics, citizen donor pledges, and rapid green-corridor transport tracking",
+    organ_pledge_title: "Express Your Wish to Save Lives",
+    organ_pledge_desc: "Register your organ donation pledge under National Organ & Tissue Transplant Organisation (NOTTO) ethical protocol.",
+    organ_transport_tracker: "Live Green Corridor Transport Monitor",
+    organ_transport_stage: "Transit Stage",
+    organ_cold_ischemia: "Cold Ischemia Clock",
+    organ_eta: "Estimated Arrival",
+    organ_police_escort: "Police Traffic Escort",
+
+    // Auth
+    auth_login_title: "Account Login",
+    auth_register_title: "Donor Registration",
+    auth_forgot_title: "Password Recovery",
+    auth_verify_otp_title: "One-Time Password Verification",
+    auth_email: "Email Address",
+    auth_password: "Password",
+    auth_full_name: "Full Name",
+    auth_phone: "Phone Number",
+    auth_city: "City",
+    auth_role: "Account Role",
+    btn_login: "Sign In",
+    btn_register: "Complete Registration",
+    btn_send_otp: "Send Verification Code",
+    btn_verify: "Verify & Proceed",
+
+    // Verification & Admin
+    verif_title: "Facility & Donor Credential Verification",
+    verif_subtitle: "Verify accredited hospitals, blood banks, donor IDs, and organ pledge certificates",
+    admin_title: "Platform Administration & System Health",
+    admin_subtitle: "Network surveillance, facility accreditations, audit logs, and compliance oversight",
+
+    // Common
+    loading: "Loading information...",
+    error_occurred: "An error occurred",
+    retry: "Try Again",
+    demo_mode_badge: "College Demo Prototype",
+    close: "Close"
+  },
+  ta: {
+    // Brand
+    brand_name: "ஹீமோ லிங்க்",
+    brand_subtitle: "செயற்கை நுண்ணறிவு அவசர ரத்தம் மற்றும் உறுப்பு ஒருங்கிணைப்பு",
+
+    // Nav
+    nav_home: "முகப்பு",
+    nav_find_blood: "ரத்தம் தேடுக",
+    nav_blood_map: "ரத்த வரைபடம்",
+    nav_camps: "ரத்ததான முகாம்கள்",
+    nav_awareness: "விழிப்புணர்வு",
+    nav_organ_portal: "உறுப்பு மாற்று ஒருங்கிணைப்பு",
+    nav_emergency_req: "அவசர ரத்த கோரிக்கை",
+    nav_donor_portal: "கொடையாளர் தளம்",
+    nav_login: "உள்நுழைக",
+    nav_register: "கொடையாளராக இணைக",
+    nav_verification: "சான்றிதழ் சரிபார்ப்பு",
+    nav_admin: "நிர்வாகக் கட்டுப்பாட்டு அறை",
+    nav_hospital_center: "மருத்துவமனை தளம்",
+    nav_bloodbank_center: "ரத்த வங்கி தளம்",
+    nav_ai_center: "AI கணிப்பு மையம்",
+
+    // Accessibility
+    a11y_high_contrast: "உயர் மாறுபாடு பார்வை",
+    a11y_normal_contrast: "இயல்பான பார்வை",
+    a11y_font_size: "எழுத்து அளவு",
+    a11y_lang_select: "மொழி",
+
+    // Hero & Home
+    hero_title_1: "ஒவ்வொரு நொடியும் விலைமதிப்பற்றது.",
+    hero_title_2: "ரத்தக் கொடையாளர்களையும் மருத்துவமனைகளையும் உடனடியாக இணைக்கிறது.",
+    hero_desc: "ஹீமோ லிங்க் அவசர ரத்தக் கோரிக்கைகளை ஒருங்கிணைக்கிறது, வட்டார ரத்த வங்கிகளின் இருப்பை சரிபார்க்கிறது, அவசர கொடையாளர் எச்சரிக்கைகளை அனுப்புகிறது மற்றும் விரைவு உறுப்புப் போக்குவரத்து வழித்தடத்தை செயல்படுத்துகிறது.",
+    hero_stat_facilities: "அங்கீகரிக்கப்பட்ட மருத்துவமனைகள்",
+    hero_stat_units: "மொத்த ரத்த அலகுகள்",
+    hero_stat_volunteers: "அவசர கொடையாளர்கள்",
+    hero_stat_response: "சராசரி போக்குவரத்து நேரம்",
+    btn_search_blood: "ரத்த இருப்பை சரிபார்க்க",
+    btn_emergency_requisition: "அவசர கோரிக்கை விடுக்க",
+    btn_pledge_organ: "உறுப்பு தான உறுதிமொழி",
+    btn_find_camps: "அருகிலுள்ள முகாம்கள்",
+
+    // Find Blood
+    find_title: "பொதுமக்கள் ரத்த இருப்பு தேடல்",
+    find_subtitle: "மருத்துவமனைகள் மற்றும் ரத்த வங்கிகளில் உள்ள உண்மை இருப்பை கண்டறியவும்",
+    filter_blood_group: "ரத்த வகை",
+    filter_all_groups: "அனைத்து ரத்த வகைகள்",
+    filter_component: "ரத்தப் பிரிவு",
+    filter_all_components: "அனைத்து பிரிவுகள்",
+    filter_facility_type: "மைய வகை",
+    filter_all_facilities: "அனைத்து மையங்கள்",
+    filter_city: "நகரம் / பகுதி",
+    btn_search: "இருப்பைத் தேடுக",
+    lbl_available_units: "கிடைக்கும் அலகுகள்",
+    lbl_verified_facility: "சரிபார்க்கப்பட்ட மையம்",
+    lbl_contact: "மையத்தைத் தொடர்பு கொள்க",
+    lbl_request_now: "அவசர கோரிக்கை",
+    disclaimer_clinical: "மருத்துவ எச்சரிக்கை: இத்தகவல்கள் முடிவெடுக்கும் துணைக்காக மட்டுமே. அவசர சிகிச்சைக்கு மருத்துவமனை வழியே கோரவும்.",
+
+    // Blood Map
+    map_title: "வட்டார ரத்த வங்கி மற்றும் மருத்துவமனை வரைபடம்",
+    map_subtitle: "மருத்துவமனைகளின் அமைவிடம் மற்றும் ரத்த இருப்பு நிலவர வரைபடம்",
+    map_view_toggle_map: "வரைபடப் பார்வை",
+    map_view_toggle_list: "பட்டியல் பார்வை",
+    map_legend_high: "போதுமான இருப்பு (>20 அலகுகள்)",
+    map_legend_moderate: "மிதமான இருப்பு (10-20 அலகுகள்)",
+    map_legend_critical: "அவசர பற்றாக்குறை (<10 அலகுகள்)",
+
+    // Camps
+    camps_title: "ரத்ததான முகாம்கள்",
+    camps_subtitle: "அங்கீகரிக்கப்பட்ட மையங்கள் நடத்தும் தன்னார்வ ரத்ததான முகாம்களில் பங்கேற்கவும்",
+    btn_register_camp: "பதிவு செய்க",
+    camp_target: "இலக்கு அலகுகள்",
+    camp_registered: "பதிவு செய்த கொடையாளர்கள்",
+    camp_organizer: "ஒருங்கிணைப்பாளர்",
+    camp_schedule: "நேரம்",
+    camp_registered_badge: "நுழைவுச்சீட்டு பெறப்பட்டது",
+
+    // Awareness
+    awareness_title: "ரத்தம் மற்றும் உறுப்பு தான விழிப்புணர்வு",
+    awareness_subtitle: "உயிர் காக்கும் மருத்துவ தகவல்கள், ரத்தப் பொருத்த வழிகாட்டி மற்றும் கொடையாளர் கல்வி",
+    tab_compatibility: "ரத்தப் பொருத்தம்",
+    tab_eligibility: "யார் ரத்ததானம் செய்யலாம்?",
+    tab_myths: "வதந்திகளும் உண்மைகளும்",
+    tab_organ_awareness: "உறுப்பு தானம் & பசுமை வழித்தடம்",
+    quiz_title: "தகுதி விரைவு சோதனை",
+
+    // Donor Portal
+    donor_dashboard: "கொடையாளர் கட்டுப்பாட்டுப் பலகை",
+    donor_welcome: "நல்வரவு",
+    donor_eligibility_status: "ரத்ததான தகுதி நிலை",
+    donor_eligible_now: "இன்று ரத்ததானம் செய்ய தகுதியானவர்",
+    donor_cooldown_active: "ஓய்வுக் காலம் நடைமுறையில் உள்ளது",
+    donor_next_eligible: "அடுத்த தகுதி நாள்",
+    donor_total_donated: "மொத்தம் தானம் செய்த அலகுகள்",
+    donor_lives_saved: "காப்பாற்றப்பட்ட உயிர்கள்",
+    donor_appointments: "திட்டமிடப்பட்ட சந்திப்புகள்",
+    donor_history: "தான வரலாறு",
+    donor_profile: "கொடையாளர் விவரக்குறிப்பு",
+    donor_emergency_alerts: "அவசர ரத்த அழைப்புகள்",
+    donor_emergency_network: "அவசர கொடையாளர் வலைப்பின்னல்",
+    btn_book_appointment: "சந்திப்பு முன்பதிவு",
+    btn_respond_alert: "அழைப்புக்கு பதிலளி",
+    btn_accept: "ஏற்கிறேன் - மையத்திற்கு வருகிறேன்",
+    btn_decline: "தற்போது இயலாது",
+
+    // Organ Coordination
+    organ_title: "உறுப்பு தானம் & பசுமை வழித்தட கண்காணிப்பு",
+    organ_subtitle: "அங்கீகரிக்கப்பட்ட உறுப்பு மாற்று மேலாண்மை, தான உறுதிமொழி மற்றும் நேரடிப் போக்குவரத்து கண்காணிப்பு",
+    organ_pledge_title: "உயிர் காக்கும் உறுப்பு தான உறுதிமொழி",
+    organ_pledge_desc: "தேசிய உறுப்பு மற்றும் திசு மாற்று அமைப்பின் (NOTTO) நெறிமுறைகளின் கீழ் உங்கள் விருப்பத்தை பதிவு செய்யுங்கள்.",
+    organ_transport_tracker: "பசுமை வழித்தட நேரடிப் போக்குவரத்து கண்காணிப்பான்",
+    organ_transport_stage: "போக்குவரத்து நிலை",
+    organ_cold_ischemia: "குளிர்பதன நேரக் கடிகாரம்",
+    organ_eta: "வந்து சேரும் நேரம்",
+    organ_police_escort: "காவல்துறை போக்குவரத்து பாதுகாப்பு",
+
+    // Auth
+    auth_login_title: "கணக்கில் உள்நுழைக",
+    auth_register_title: "கொடையாளர் பதிவு",
+    auth_forgot_title: "கடவுச்சொல் மீட்பு",
+    auth_verify_otp_title: "ஒருமுறை கடவுச்சொல் (OTP) சரிபார்ப்பு",
+    auth_email: "மின்னஞ்சல் முகவரி",
+    auth_password: "கடவுச்சொல்",
+    auth_full_name: "முழு பெயர்",
+    auth_phone: "தொலைபேசி எண்",
+    auth_city: "நகரம்",
+    auth_role: "கணக்கு வகை",
+    btn_login: "உள்நுழைக",
+    btn_register: "பதிவை முடிக்க",
+    btn_send_otp: "சரிபார்ப்புக் குறியீடு அனுப்புக",
+    btn_verify: "சரிபார்த்து தொடர்க",
+
+    // Verification & Admin
+    verif_title: "மருத்துவமனை & கொடையாளர் சான்றிதழ் சரிபார்ப்பு",
+    verif_subtitle: "அங்கீகரிக்கப்பட்ட மையங்கள், கொடையாளர்கள் மற்றும் உறுதிமொழி சான்றிதழ்களைச் சரிபார்க்கவும்",
+    admin_title: "தள நிர்வாகம் மற்றும் முறைமை நிலை",
+    admin_subtitle: "வட்டார மருத்துவமனை கண்காணிப்பு, அனுமதி மற்றும் தணிக்கைப் பதிவுகள்",
+
+    // Common
+    loading: "விவரங்கள் ஏற்றப்படுகின்றன...",
+    error_occurred: "பிழை ஏற்பட்டது",
+    retry: "மீண்டும் முயல்க",
+    demo_mode_badge: "கல்லூரி மாதிரி பதிப்பு",
+    close: "மூடுக"
+  }
+};
