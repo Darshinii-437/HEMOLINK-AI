@@ -1,8 +1,10 @@
 import os
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, Request, status
+from pathlib import Path
+from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from backend.database.database import init_db
 from backend.database.seed_data import seed_database
@@ -40,13 +42,15 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-# CORS Configuration for local frontend Vite dev server
+# CORS Configuration for local frontend Vite dev server + optional deployed origins
 allowed_origins = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
     "http://localhost:3000",
     "http://127.0.0.1:3000"
 ]
+extra_origins = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "").split(",") if o.strip()]
+allowed_origins.extend(extra_origins)
 
 app.add_middleware(
     CORSMiddleware,
@@ -95,6 +99,29 @@ async def global_exception_handler(request: Request, exc: Exception):
         }
     )
 
+# Serve built React frontend in single-container production deployments (e.g. Cloud Run)
+FRONTEND_DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
+if FRONTEND_DIST.is_dir():
+    assets_dir = FRONTEND_DIST / "assets"
+    if assets_dir.is_dir():
+        app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="frontend-assets")
+
+    resolved_dist = FRONTEND_DIST.resolve()
+    index_file = FRONTEND_DIST / "index.html"
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    async def serve_spa(full_path: str):
+        if full_path == "api" or full_path.startswith("api/"):
+            raise HTTPException(status_code=404, detail="API endpoint not found")
+        if full_path:
+            candidate = (FRONTEND_DIST / full_path).resolve()
+            if candidate.is_relative_to(resolved_dist) and candidate.is_file():
+                return FileResponse(str(candidate))
+        return FileResponse(str(index_file))
+
+
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("backend.main:app", host="127.0.0.1", port=8000, reload=True)
+    port = int(os.getenv("PORT", "8000"))
+    host = os.getenv("HOST", "127.0.0.1")
+    uvicorn.run("backend.main:app", host=host, port=port, reload=True)

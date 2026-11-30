@@ -1,0 +1,15 @@
+.git/
+.gitignore
+.pytest_cache/
+__pycache__/
+*.py[cod]
+*.db
+*.sqlite3
+frontend/node_modules/
+frontend/dist/
+frontend/dist-ssr/
+.env
+.env.*
+docs/
+README.md
+API_CONTRACT.md
