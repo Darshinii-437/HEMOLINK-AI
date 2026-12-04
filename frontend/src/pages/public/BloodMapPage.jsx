@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   MapPin,
@@ -17,11 +17,19 @@ import {
   Navigation,
   Loader2,
   Globe,
-  X
+  X,
+  Radio,
+  Share2,
+  Check
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { api } from '../../services/api';
-import { requestCurrentPosition, buildDirectionsUrl } from '../../utils/geolocation';
+import {
+  requestCurrentPosition,
+  watchCurrentPosition,
+  haversineKm,
+  buildDirectionsUrl,
+} from '../../utils/geolocation';
 
 export default function BloodMapPage() {
   const { t } = useApp();
@@ -42,6 +50,9 @@ export default function BloodMapPage() {
   const [cityQuery, setCityQuery] = useState('');
   const [radiusKm, setRadiusKm] = useState(10);
   const [filterType, setFilterType] = useState('all'); // 'all' | 'hospital' | 'blood_bank'
+  const [liveTracking, setLiveTracking] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+  const lastFetchedCoordsRef = useRef(null);
 
   const loadPartnerNetwork = useCallback(async (coords = null) => {
     try {
@@ -77,6 +88,7 @@ export default function BloodMapPage() {
       setUserLocation(resolvedLoc);
       const nearbyList = data.nearby_hospitals || [];
       setNearbyHospitals(nearbyList);
+      lastFetchedCoordsRef.current = { lat, lng };
       if (Array.isArray(data.partner_facilities)) {
         setPartnerFacilities(data.partner_facilities);
       }
@@ -105,6 +117,7 @@ export default function BloodMapPage() {
     try {
       const pos = await requestCurrentPosition();
       await fetchNearbyAtCoords(pos.latitude, pos.longitude, radiusKm, pos.accuracyMeters);
+      setLiveTracking(true);
     } catch (err) {
       setLocationError(err.message);
       setLocating(false);
@@ -114,6 +127,7 @@ export default function BloodMapPage() {
   const handleSearchCity = async (e) => {
     e.preventDefault();
     if (!cityQuery.trim()) return;
+    setLiveTracking(false);
     setLocating(true);
     setLocationError(null);
     try {
@@ -133,6 +147,8 @@ export default function BloodMapPage() {
   };
 
   const handleClearLocation = () => {
+    setLiveTracking(false);
+    lastFetchedCoordsRef.current = null;
     setUserLocation(null);
     setNearbyHospitals([]);
     setLocationError(null);
@@ -141,11 +157,40 @@ export default function BloodMapPage() {
     loadPartnerNetwork(null);
   };
 
+  const handleCopyShareLink = async () => {
+    if (!userLocation) return;
+    const shareUrl = `${window.location.origin}/blood-map?lat=${userLocation.latitude}&lng=${userLocation.longitude}`;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      setCopiedLink(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!liveTracking) return undefined;
+    const stopWatch = watchCurrentPosition(
+      (pos) => {
+        const last = lastFetchedCoordsRef.current;
+        const movedKm = last ? haversineKm(last.lat, last.lng, pos.latitude, pos.longitude) : 999;
+        if (movedKm === null || movedKm >= 0.15) {
+          fetchNearbyAtCoords(pos.latitude, pos.longitude, radiusKm, pos.accuracyMeters);
+        }
+      },
+      (err) => {
+        setLocationError(err.message);
+        setLiveTracking(false);
+      }
+    );
+    return () => stopWatch();
+  }, [liveTracking, radiusKm, fetchNearbyAtCoords]);
+
   useEffect(() => {
     const latParam = searchParams.get('lat');
     const lngParam = searchParams.get('lng');
     const queryParam = searchParams.get('q');
-    const autoLocate = searchParams.get('locate') === '1';
 
     loadPartnerNetwork();
 
@@ -160,7 +205,8 @@ export default function BloodMapPage() {
       api.geocodeLocation(queryParam)
         .then((geo) => fetchNearbyAtCoords(geo.latitude, geo.longitude, radiusKm))
         .catch((err) => setLocationError(err.message));
-    } else if (autoLocate) {
+    } else {
+      // Automatically request browser live location on open so nearby hospitals appear right away
       handleUseCurrentLocation();
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -325,7 +371,27 @@ export default function BloodMapPage() {
                 {' '}— <strong>{nearbyHospitals.length}</strong> nearby facilities found within {radiusKm} km.
               </span>
             </div>
-            <div className="flex items-center space-x-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setLiveTracking((v) => !v)}
+                className={`inline-flex items-center space-x-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors ${
+                  liveTracking
+                    ? 'bg-emerald-600 text-white border-emerald-600'
+                    : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                }`}
+              >
+                <Radio className={`w-3 h-3 ${liveTracking ? 'animate-pulse' : ''}`} />
+                <span>{liveTracking ? 'Live GPS: ON' : 'Live GPS: OFF'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleCopyShareLink}
+                className="inline-flex items-center space-x-1 px-2.5 py-1 bg-white border border-emerald-300 rounded-lg text-[11px] font-bold text-emerald-800 hover:bg-emerald-100 transition-colors"
+              >
+                {copiedLink ? <Check className="w-3 h-3" /> : <Share2 className="w-3 h-3" />}
+                <span>{copiedLink ? 'Link Copied' : 'Copy Live Link'}</span>
+              </button>
               <a
                 href={`https://www.google.com/maps/search/hospitals/@${userLocation.latitude},${userLocation.longitude},14z`}
                 target="_blank"

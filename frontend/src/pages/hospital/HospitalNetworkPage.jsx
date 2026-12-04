@@ -46,7 +46,10 @@ export default function HospitalNetworkPage() {
 
   useEffect(() => {
     loadNetwork();
-  }, [loadNetwork]);
+    requestCurrentPosition()
+      .then((pos) => fetchNearby(pos.latitude, pos.longitude, radiusKm))
+      .catch(() => {});
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const fetchNearby = async (lat, lng, radius) => {
     setLocating(true);

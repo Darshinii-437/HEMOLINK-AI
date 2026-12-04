@@ -55,3 +55,35 @@ export function buildDirectionsUrl(destLat, destLng, originLat = null, originLng
   }
   return `https://www.google.com/maps/search/?api=1&query=${destLat},${destLng}`;
 }
+
+export function watchCurrentPosition(onUpdate, onError, options = {}) {
+  if (typeof navigator === 'undefined' || !navigator.geolocation) {
+    onError?.(new Error('Live GPS tracking is not supported by this browser.'));
+    return () => {};
+  }
+
+  const watchId = navigator.geolocation.watchPosition(
+    (pos) => {
+      onUpdate({
+        latitude: Number(pos.coords.latitude.toFixed(6)),
+        longitude: Number(pos.coords.longitude.toFixed(6)),
+        accuracyMeters: Math.round(pos.coords.accuracy || 0),
+      });
+    },
+    (err) => {
+      if (err.code === 1) {
+        onError?.(new Error('Location permission denied. Enable location permission to use live tracking.'));
+      } else {
+        onError?.(new Error('Unable to refresh live GPS position right now.'));
+      }
+    },
+    {
+      enableHighAccuracy: true,
+      timeout: 15000,
+      maximumAge: 10000,
+      ...options,
+    }
+  );
+
+  return () => navigator.geolocation.clearWatch(watchId);
+}
