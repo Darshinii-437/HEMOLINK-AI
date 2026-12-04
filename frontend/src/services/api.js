@@ -33,7 +33,18 @@ export const api = {
     const url = type ? `${API_BASE}/hospitals?facility_type=${type}` : `${API_BASE}/hospitals`;
     return fetch(url).then(handleResponse);
   },
-  getHospitalNetwork: () => fetch(`${API_BASE}/hospitals/network`).then(handleResponse),
+  getHospitalNetwork: (params = {}) => {
+    const query = buildQuery(params);
+    return fetch(`${API_BASE}/hospitals/network${query ? `?${query}` : ''}`).then(handleResponse);
+  },
+  getNearbyHospitals: (lat, lng, radiusKm = 10) => {
+    const query = buildQuery({ lat, lng, radius_km: radiusKm });
+    return fetch(`${API_BASE}/hospitals/nearby?${query}`).then(handleResponse);
+  },
+  geocodeLocation: (q) => {
+    const query = buildQuery({ q });
+    return fetch(`${API_BASE}/hospitals/geocode?${query}`).then(handleResponse);
+  },
   getFacilityDetails: (id) => fetch(`${API_BASE}/hospitals/${id}`).then(handleResponse),
 
   // Inventory Management

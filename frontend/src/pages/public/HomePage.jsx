@@ -15,7 +15,8 @@ import {
   ShieldCheck,
   Zap,
   Activity,
-  Award
+  Award,
+  LocateFixed
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { api } from '../../services/api';
@@ -186,6 +187,14 @@ export default function HomePage() {
             >
               <AlertTriangle className="w-4 h-4" />
               <span>{t('btn_emergency_requisition')}</span>
+            </Link>
+
+            <Link
+              to="/blood-map?locate=1"
+              className="flex items-center space-x-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-5 py-3 rounded-xl shadow-lg shadow-emerald-950/30 transition-all hover:scale-102"
+            >
+              <LocateFixed className="w-4 h-4" />
+              <span>Find Nearby Hospitals</span>
             </Link>
 
             <Link

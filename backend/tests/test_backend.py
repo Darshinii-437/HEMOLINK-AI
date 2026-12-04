@@ -380,3 +380,81 @@ def test_emergency_simulation():
     assert data["dispatch_slip"]["slip_number"].startswith("DSP-")
     assert len(data["status_timeline"]) >= 3
 
+
+def test_hospital_network_distance_sorting():
+    res = client.get("/api/hospitals/network?lat=40.7128&lng=-74.0060")
+    assert res.status_code == 200
+    data = res.json()
+    assert data["network_count"] == 2
+    assert data["facilities"][0]["id"] == 1
+    assert data["facilities"][0]["distance_km"] == 0.0
+    assert data["facilities"][1]["distance_km"] > 0
+
+
+def test_nearby_hospitals_and_geocode_endpoints(monkeypatch):
+    async def mock_find_nearby(lat: float, lng: float, radius_km: float = 10.0):
+        return {
+            "current_location": {
+                "latitude": lat,
+                "longitude": lng,
+                "display_name": "Test Area, Test City",
+                "locality": "Test Area",
+                "city": "Test City",
+                "state": "TS",
+                "country": "Testland",
+            },
+            "radius_km": radius_km,
+            "nearby_hospitals": [
+                {
+                    "id": "osm-n-1",
+                    "name": "City Trauma Center",
+                    "facility_type": "hospital",
+                    "address": "1 Main St",
+                    "city": "Test City",
+                    "state": "TS",
+                    "latitude": lat + 0.005,
+                    "longitude": lng + 0.005,
+                    "distance_km": 0.7,
+                    "contact_phone": "+1-555-9999",
+                    "website": "",
+                    "opening_hours": "24/7",
+                    "emergency_capable": True,
+                    "is_partner": False,
+                    "source": "OpenStreetMap",
+                }
+            ],
+            "nearby_count": 1,
+            "live_source": "OpenStreetMap",
+        }
+
+    async def mock_geocode(q: str):
+        if q.lower() == "unknownplace_xyz":
+            return None
+        return {
+            "latitude": 13.0827,
+            "longitude": 80.2707,
+            "display_name": "Chennai, Tamil Nadu, India",
+            "city": "Chennai",
+            "state": "Tamil Nadu",
+            "country": "India",
+        }
+
+    monkeypatch.setattr("backend.routes.hospitals.find_nearby_real_hospitals", mock_find_nearby)
+    monkeypatch.setattr("backend.routes.hospitals.forward_geocode", mock_geocode)
+
+    res = client.get("/api/hospitals/nearby?lat=40.7128&lng=-74.0060&radius_km=5")
+    assert res.status_code == 200
+    body = res.json()
+    assert body["nearby_count"] == 1
+    assert body["nearby_hospitals"][0]["name"] == "City Trauma Center"
+    assert body["partner_facilities"][0]["id"] == 1
+    assert body["partner_facilities"][0]["distance_km"] == 0.0
+
+    geo_ok = client.get("/api/hospitals/geocode?q=Chennai")
+    assert geo_ok.status_code == 200
+    assert geo_ok.json()["city"] == "Chennai"
+
+    geo_missing = client.get("/api/hospitals/geocode?q=unknownplace_xyz")
+    assert geo_missing.status_code == 404
+
+
