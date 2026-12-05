@@ -2,7 +2,6 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   MapPin,
-  Building2,
   Phone,
   ShieldCheck,
   AlertTriangle,
@@ -10,7 +9,6 @@ import {
   Layers,
   Search,
   ExternalLink,
-  Droplet,
   Compass,
   ArrowRight,
   LocateFixed,
@@ -20,7 +18,8 @@ import {
   X,
   Radio,
   Share2,
-  Check
+  Check,
+  ZoomIn
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { api } from '../../services/api';
@@ -30,6 +29,7 @@ import {
   haversineKm,
   buildDirectionsUrl,
 } from '../../utils/geolocation';
+import InteractiveLocationMap from '../../components/map/InteractiveLocationMap';
 
 export default function BloodMapPage() {
   const { t } = useApp();
@@ -52,6 +52,7 @@ export default function BloodMapPage() {
   const [filterType, setFilterType] = useState('all'); // 'all' | 'hospital' | 'blood_bank'
   const [liveTracking, setLiveTracking] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [mapFocusTrigger, setMapFocusTrigger] = useState(0);
   const lastFetchedCoordsRef = useRef(null);
 
   const loadPartnerNetwork = useCallback(async (coords = null) => {
@@ -227,37 +228,10 @@ export default function BloodMapPage() {
     }
   }, [sourceMode, filterType, activeList.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Calculate dynamic bounds across visible markers + user location
-  const markerPoints = [
-    ...filteredFacilities.map((f) => ({ lat: f.latitude, lng: f.longitude })),
-    ...(userLocation ? [{ lat: userLocation.latitude, lng: userLocation.longitude }] : []),
-  ].filter((p) => p.lat !== null && p.lat !== undefined && p.lng !== null && p.lng !== undefined);
-
-  const lats = markerPoints.map((p) => Number(p.lat));
-  const lngs = markerPoints.map((p) => Number(p.lng));
-  const minLat = lats.length > 0 ? Math.min(...lats) - 0.015 : 40.67;
-  const maxLat = lats.length > 0 ? Math.max(...lats) + 0.015 : 40.82;
-  const minLng = lngs.length > 0 ? Math.min(...lngs) - 0.015 : -74.02;
-  const maxLng = lngs.length > 0 ? Math.max(...lngs) + 0.015 : -73.93;
-
-  const getCanvasCoords = (lat, lng) => {
-    if (lat === null || lat === undefined || lng === null || lng === undefined) {
-      return { top: '50%', left: '50%' };
-    }
-    const latSpan = maxLat - minLat || 0.05;
-    const lngSpan = maxLng - minLng || 0.05;
-    const yPct = 100 - ((Number(lat) - minLat) / latSpan) * 76 - 12;
-    const xPct = ((Number(lng) - minLng) / lngSpan) * 76 + 12;
-    return {
-      top: `${Math.max(10, Math.min(88, yPct))}%`,
-      left: `${Math.max(10, Math.min(88, xPct))}%`,
-    };
-  };
-
-  const getStockBadgeColor = (units) => {
-    if (units > 20) return 'bg-emerald-500 text-white';
-    if (units >= 10) return 'bg-amber-500 text-white';
-    return 'bg-red-600 text-white animate-pulse';
+  const handleFocusOnMap = (fac) => {
+    setSelectedFacility(fac);
+    setViewMode('map');
+    setMapFocusTrigger((n) => n + 1);
   };
 
   return (
@@ -518,124 +492,16 @@ export default function BloodMapPage() {
       {!loading && !error && viewMode === 'map' && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
-          {/* Interactive Map Canvas Container */}
-          <div className="lg:col-span-2 relative bg-slate-900 border border-slate-800 rounded-3xl h-[540px] overflow-hidden shadow-xl">
-
-            {/* Grid Pattern Background */}
-            <div
-              className="absolute inset-0 opacity-20"
-              style={{
-                backgroundImage: 'radial-gradient(circle, #94a3b8 1px, transparent 1px)',
-                backgroundSize: '24px 24px',
-              }}
+          {/* Interactive Zoomable Leaflet Street / Satellite Map */}
+          <div className="lg:col-span-2">
+            <InteractiveLocationMap
+              facilities={filteredFacilities}
+              userLocation={userLocation}
+              selectedFacility={selectedFacility}
+              onSelectFacility={setSelectedFacility}
+              radiusKm={radiusKm}
+              focusTrigger={mapFocusTrigger}
             />
-
-            {/* Corridor Vectors */}
-            <svg className="absolute inset-0 w-full h-full pointer-events-none opacity-35">
-              <path
-                d="M 50 120 Q 250 180 450 250 T 700 400"
-                fill="none"
-                stroke="#ef4444"
-                strokeWidth="2"
-                strokeDasharray="6 4"
-              />
-              <path
-                d="M 120 450 Q 300 300 550 200 T 800 120"
-                fill="none"
-                stroke="#3b82f6"
-                strokeWidth="2"
-                strokeDasharray="6 4"
-              />
-            </svg>
-
-            {/* Map Overlay Badge */}
-            <div className="absolute top-4 left-4 z-10 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-white backdrop-blur-md">
-              <p className="font-bold flex items-center space-x-1.5">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                <span>
-                  {sourceMode === 'nearby' && userLocation
-                    ? `Live Nearby Hospitals (${radiusKm} km radius)`
-                    : 'HEMO LINK Partner Corridor Network'}
-                </span>
-              </p>
-              <p className="text-[10px] text-slate-400 mt-0.5">
-                Click any marker pin to inspect distance, address, phone &amp; directions
-              </p>
-            </div>
-
-            {/* User Live Location Pin */}
-            {userLocation && (() => {
-              const userPos = getCanvasCoords(userLocation.latitude, userLocation.longitude);
-              return (
-                <div
-                  style={{ top: userPos.top, left: userPos.left }}
-                  className="absolute -translate-x-1/2 -translate-y-1/2 z-30 pointer-events-none"
-                >
-                  <div className="relative flex flex-col items-center">
-                    <span className="w-10 h-10 rounded-full bg-emerald-500/30 animate-ping absolute"></span>
-                    <div className="w-7 h-7 rounded-full bg-emerald-500 border-2 border-white shadow-lg flex items-center justify-center text-[9px] font-black text-white">
-                      YOU
-                    </div>
-                  </div>
-                </div>
-              );
-            })()}
-
-            {/* Facility Markers */}
-            {filteredFacilities.slice(0, 35).map((fac) => {
-              const pos = getCanvasCoords(fac.latitude, fac.longitude);
-              const isSelected = selectedFacility?.id === fac.id;
-              const isLiveOsm = sourceMode === 'nearby' && !fac.is_partner;
-              const badgeClass = isLiveOsm
-                ? 'bg-slate-950 text-emerald-300 border border-emerald-500/60'
-                : getStockBadgeColor(fac.total_available_units || 0);
-
-              return (
-                <div
-                  key={fac.id}
-                  style={{ top: pos.top, left: pos.left }}
-                  className="absolute -translate-x-1/2 -translate-y-1/2 z-20 cursor-pointer group"
-                  onClick={() => setSelectedFacility(fac)}
-                >
-                  <div className="relative">
-                    {isSelected && (
-                      <span className="absolute -inset-2 rounded-full bg-red-500/40 animate-ping"></span>
-                    )}
-
-                    <div
-                      className={`w-9 h-9 rounded-2xl flex items-center justify-center shadow-lg transition-transform group-hover:scale-110 ${
-                        isSelected
-                          ? 'ring-4 ring-white bg-red-600 text-white'
-                          : fac.facility_type === 'blood_bank'
-                          ? 'bg-red-700 text-white'
-                          : 'bg-blue-600 text-white'
-                      }`}
-                    >
-                      {fac.facility_type === 'blood_bank' ? (
-                        <Droplet className="w-4 h-4 fill-current" />
-                      ) : (
-                        <Building2 className="w-4 h-4" />
-                      )}
-                    </div>
-
-                    <span
-                      className={`absolute -top-2.5 -right-3 px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold shadow-md whitespace-nowrap ${badgeClass}`}
-                    >
-                      {fac.distance_km !== null && fac.distance_km !== undefined
-                        ? `${fac.distance_km}km`
-                        : fac.total_available_units ?? '•'}
-                    </span>
-                  </div>
-
-                  {/* Tooltip */}
-                  <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute bottom-full left-1/2 -translate-x-1/2 mb-2 bg-slate-950/95 border border-slate-700 text-white text-[11px] font-semibold py-1 px-2.5 rounded-md whitespace-nowrap shadow-xl pointer-events-none z-40">
-                    {fac.name}
-                    {fac.distance_km !== null && fac.distance_km !== undefined ? ` • ${fac.distance_km} km` : ''}
-                  </div>
-                </div>
-              );
-            })}
-
           </div>
 
           {/* Selected Facility Detail Card */}
@@ -751,6 +617,15 @@ export default function BloodMapPage() {
 
                 {/* Quick Actions */}
                 <div className="space-y-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => handleFocusOnMap(selectedFacility)}
+                    className="w-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold py-2.5 px-4 rounded-xl flex items-center justify-center space-x-2 transition-colors shadow-xs"
+                  >
+                    <ZoomIn className="w-3.5 h-3.5" />
+                    <span>Zoom to Exact Street Location</span>
+                  </button>
+
                   <a
                     href={buildDirectionsUrl(
                       selectedFacility.latitude,
@@ -798,6 +673,47 @@ export default function BloodMapPage() {
             )}
           </div>
 
+        </div>
+      )}
+
+      {/* Quick Nearby Click-to-Zoom Strip (Map View) */}
+      {!loading && !error && viewMode === 'map' && filteredFacilities.length > 0 && (
+        <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
+              Click Any Location Below to Zoom In on the Map ({filteredFacilities.length})
+            </h2>
+            <span className="text-[11px] text-slate-400">Sorted nearest-first</span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 max-h-60 overflow-y-auto pr-1">
+            {filteredFacilities.map((fac) => {
+              const isSelected = selectedFacility?.id === fac.id;
+              return (
+                <button
+                  key={fac.id}
+                  type="button"
+                  onClick={() => handleFocusOnMap(fac)}
+                  className={`text-left p-3 rounded-xl border transition-all ${
+                    isSelected
+                      ? 'bg-red-50 border-red-400 ring-2 ring-red-500/20'
+                      : 'bg-slate-50 hover:bg-slate-100 border-slate-200'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="font-bold text-xs text-slate-900 line-clamp-1">{fac.name}</span>
+                    {fac.distance_km != null && (
+                      <span className="text-[10px] font-mono font-bold text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded shrink-0">
+                        {fac.distance_km}km
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-slate-500 truncate mt-1">
+                    {fac.address || fac.city || 'Verified location'}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
 
@@ -865,6 +781,14 @@ export default function BloodMapPage() {
                       )}
                     </td>
                     <td className="py-3.5 px-4 text-right space-x-2 whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => handleFocusOnMap(fac)}
+                        className="inline-flex items-center space-x-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-bold px-2.5 py-1.5 rounded-lg transition-colors"
+                      >
+                        <ZoomIn className="w-3 h-3" />
+                        <span>Zoom Map</span>
+                      </button>
                       <a
                         href={buildDirectionsUrl(
                           fac.latitude,
