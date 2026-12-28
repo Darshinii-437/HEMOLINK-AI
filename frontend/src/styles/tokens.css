@@ -1,0 +1,54 @@
+/* HEMO LINK AI (BloodLink AI) Design Tokens
+ * Grounded in the reference palette (deep obsidian-emerald, crisp mint CTAs,
+ * subtle teal glow, amber caution, blood-red critical markers).
+ */
+
+:root {
+  /* Core Brand Palette */
+  --color-emerald-deep: #073b32;
+  --color-teal: #0d8b78;
+  --color-teal-bright: #18b5a0;
+  --color-mint: #42d6b0;
+  --color-mint-cta: #1ede88;
+  --color-mint-cta-hover: #35eb99;
+
+  /* Neutrals (Dark Healthcare Command Surfaces) */
+  --color-canvas: #050c0a;
+  --color-canvas-elevated: #081210;
+  --color-surface: #0b1614;
+  --color-charcoal: #101b19;
+  --color-surface-hover: #142421;
+  --color-border: #1b2f2a;
+  --color-border-strong: #27433c;
+  --color-white: #f4f8f6;
+  --color-text-secondary: #98afa8;
+  --color-text-muted: #6f8880;
+  --color-ink-on-mint: #041812;
+
+  /* Semantic Healthcare Signals */
+  --color-blood-red: #b83245;
+  --color-blood-red-text: #f06d7f;
+  --color-blood-red-soft: rgba(184, 50, 69, 0.16);
+  --color-amber: #e9ad49;
+  --color-amber-soft: rgba(233, 173, 73, 0.14);
+  --color-mint-soft: rgba(66, 214, 176, 0.12);
+  --color-teal-soft: rgba(13, 139, 120, 0.18);
+  --color-info-blue: #7090ff;
+
+  /* Typography */
+  --font-display: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
+  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Spacing & Radii */
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-pill: 9999px;
+
+  /* Shadows & Glows */
+  --shadow-panel: 0 24px 60px rgba(0, 0, 0, 0.55);
+  --glow-emerald: 0 0 90px rgba(13, 139, 120, 0.22);
+  --glow-mint-cta: 0 8px 28px rgba(30, 222, 136, 0.22);
+}

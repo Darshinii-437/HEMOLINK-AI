@@ -1,0 +1,157 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
+import type { User } from "firebase/auth";
+import { UnifiedAssistantDrawer } from "../components/assistant/UnifiedAssistantDrawer";
+import { AuthContext, type AuthContextValue } from "../context/AuthContext";
+import { I18nProvider, useI18n } from "../i18n/I18nContext";
+import { OrganDonationPage } from "../pages/OrganDonationPage";
+import type { UserProfile } from "../types/auth";
+
+const donorProfile: UserProfile = {
+  id: "u1",
+  firebaseUid: "fb-1",
+  email: "donor@example.org",
+  emailVerified: true,
+  displayName: "Test Donor",
+  preferredLanguage: "en",
+  requestedRole: "donor",
+  verifiedRole: "donor",
+  accountStatus: "active",
+  verificationStatus: "not_required",
+  onboardingCompleted: true,
+  createdAt: "2026-12-28T00:00:00Z",
+  updatedAt: "2026-12-28T00:00:00Z",
+  lastLoginAt: "2026-12-28T00:00:00Z",
+};
+
+function makeAuthCtx(): AuthContextValue {
+  return {
+    firebaseUser: { uid: "fb-1" } as User,
+    profile: donorProfile,
+    nextStep: "dashboard",
+    status: "authenticated",
+    error: null,
+    firebaseEnv: { configured: true, missingKeys: [], emulatorEnabled: false },
+    signInWithGoogle: vi.fn().mockResolvedValue(true),
+    completeOnboarding: vi.fn().mockResolvedValue("dashboard"),
+    refreshSession: vi.fn().mockResolvedValue(undefined),
+    updateProfile: vi.fn().mockResolvedValue(donorProfile),
+    signOut: vi.fn().mockResolvedValue(undefined),
+    clearError: vi.fn(),
+    getToken: vi.fn().mockResolvedValue("valid-jwt"),
+  };
+}
+
+function LanguageProbe() {
+  const { language, setLanguage, t } = useI18n();
+  return (
+    <div>
+      <span data-testid="lang">{language}</span>
+      <span data-testid="nav-label">{t("navInventory")}</span>
+      <button type="button" onClick={() => setLanguage("ta")}>Switch Tamil</button>
+      <button type="button" onClick={() => setLanguage("hi")}>Switch Hindi</button>
+    </div>
+  );
+}
+
+describe("Multilingual system, Organ awareness, and Unified AI", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    window.localStorage.clear();
+  });
+
+  it("switches seamlessly between English, Tamil, and Hindi without losing state", async () => {
+    const user = userEvent.setup();
+    render(
+      <I18nProvider>
+        <LanguageProbe />
+      </I18nProvider>
+    );
+
+    expect(screen.getByTestId("lang")).toHaveTextContent("en");
+    await user.click(screen.getByRole("button", { name: "Switch Tamil" }));
+    expect(screen.getByTestId("lang")).toHaveTextContent("ta");
+    expect(screen.getByTestId("nav-label")).toHaveTextContent("FEFO");
+
+    await user.click(screen.getByRole("button", { name: "Switch Hindi" }));
+    expect(screen.getByTestId("lang")).toHaveTextContent("hi");
+    expect(screen.getByTestId("nav-label")).toHaveTextContent("रक्त भंडार");
+  });
+
+  it("shows strictly educational awareness on OrganDonationPage with no matching/allocation controls", () => {
+    render(
+      <I18nProvider>
+        <AuthContext.Provider value={makeAuthCtx()}>
+          <MemoryRouter>
+            <OrganDonationPage />
+          </MemoryRouter>
+        </AuthContext.Provider>
+      </I18nProvider>
+    );
+
+    expect(screen.getAllByText(/NOTTO/i).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText(/does not track organ availability/i)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /match organ/i })).not.toBeInTheDocument();
+  });
+
+  it("renders confirmation gate before executing sensitive AI ACT tools and supports voice fallback", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            sessionId: "sess-1",
+            capabilityUsed: "act",
+            reply: "Before dispatching alerts, please confirm.",
+            language: "en",
+            workflowStep: 0,
+            sources: ["Verified Backend API Store"],
+            pendingAction: {
+              token: "tok-123",
+              toolName: "notify_consented_donors",
+              summary: "Send emergency alert to 0 consented O+ donors?",
+              payloadJson: { bloodGroup: "O+" },
+              createdAt: "2026-12-28T00:00:00Z",
+              expiresAt: "2026-12-28T00:10:00Z",
+            },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            sessionId: "sess-1",
+            capabilityUsed: "act",
+            reply: "Verified backend result: dispatched 0 notification(s).",
+            language: "en",
+            workflowStep: 0,
+            sources: ["Verified Backend API Store"],
+            pendingAction: null,
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      );
+
+    render(
+      <I18nProvider>
+        <AuthContext.Provider value={makeAuthCtx()}>
+          <UnifiedAssistantDrawer open onClose={vi.fn()} currentModule="/requests" />
+        </AuthContext.Provider>
+      </I18nProvider>
+    );
+
+    // Voice fallback in jsdom (SpeechRecognition unsupported)
+    await user.click(screen.getByRole("button", { name: /voice input/i }));
+    expect(screen.getByText(/not supported in this browser/i)).toBeInTheDocument();
+
+    // Send action prompt -> confirmation gate appears
+    await user.type(screen.getByPlaceholderText(/ask or speak/i), "Notify available O+ donors");
+    await user.click(screen.getByRole("button", { name: "Send" }));
+
+    expect(await screen.findByText(/Confirmation Required/i)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Confirm & Execute/i }));
+    expect(await screen.findByText(/Verified backend result/i)).toBeInTheDocument();
+  });
+});

@@ -1,0 +1,33 @@
+[package]
+name = "hemolink-backend"
+version = "0.1.0"
+edition = "2021"
+description = "HEMO LINK AI (BloodLink AI) Rust API server — Phase 1 Authentication & RBAC foundation"
+
+[lib]
+name = "hemolink_backend"
+path = "src/lib.rs"
+
+[[bin]]
+name = "hemolink-backend"
+path = "src/main.rs"
+
+[dependencies]
+axum = "0.7"
+base64 = "0.22"
+chrono = { version = "0.4", features = ["serde"] }
+dotenvy = "0.15"
+http = "1.2"
+jsonwebtoken = "9.3"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "2.0"
+tokio = { version = "1.43", features = ["macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
+tower-http = { version = "0.6", features = ["cors", "trace"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+uuid = { version = "1.11", features = ["serde", "v4"] }
+
+[dev-dependencies]
+tower = { version = "0.5", features = ["util"] }
