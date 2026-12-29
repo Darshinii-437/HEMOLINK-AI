@@ -33,6 +33,8 @@ const FIREBASE_ERROR_MAP: Record<string, string> = {
     "Password must be at least 6 characters long.",
   "auth/invalid-email":
     "Please enter a valid email address.",
+  "auth/too-many-requests":
+    "Too many attempts right now. Please wait a few minutes and try again.",
 };
 
 export function mapAuthError(err: unknown): FriendlyAuthError {

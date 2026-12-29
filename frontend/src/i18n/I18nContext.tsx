@@ -6,6 +6,7 @@ export type TranslationKey =
   | "appTagline"
   | "navOverview"
   | "navDonor"
+  | "navEligibility"
   | "navRequests"
   | "navInventory"
   | "navExpiry"
@@ -92,7 +93,13 @@ export type TranslationKey =
   | "saveChanges"
   | "organAwarenessOnly"
   | "organSub"
-  | "organLinkLabel";
+  | "organLinkLabel"
+  | "forgotPassword"
+  | "resetTitle"
+  | "resetSub"
+  | "sendResetBtn"
+  | "backToSignIn"
+  | "resetSentMsg";
 
 const MESSAGES: Record<LanguageCode, Record<TranslationKey, string>> = {
   en: {
@@ -100,6 +107,7 @@ const MESSAGES: Record<LanguageCode, Record<TranslationKey, string>> = {
     appTagline: "BloodLink AI Ecosystem",
     navOverview: "Overview",
     navDonor: "Donor Portal",
+    navEligibility: "Eligibility Check",
     navRequests: "Emergency Requests",
     navInventory: "Blood Inventory (FEFO)",
     navExpiry: "Expiry & Wastage",
@@ -192,12 +200,19 @@ const MESSAGES: Record<LanguageCode, Record<TranslationKey, string>> = {
     organAwarenessOnly: "Awareness Only",
     organSub: "Educational awareness and official government registration guidance only.",
     organLinkLabel: "Visit Official NOTTO Portal",
+    forgotPassword: "Forgot password?",
+    resetTitle: "Reset your password",
+    resetSub: "Enter your registered email address and we will send you a secure reset link.",
+    sendResetBtn: "Send Reset Link",
+    backToSignIn: "Back to Sign In",
+    resetSentMsg: "If an account exists for that email, a password reset link has been sent. Please check your inbox and spam folder.",
   },
   ta: {
     appName: "ஹீமோ லிங்க் AI",
     appTagline: "இரத்த ஒருங்கிணைப்பு அமைப்பு",
     navOverview: "மேலோட்டம்",
     navDonor: "கொடையாளர் மையம்",
+    navEligibility: "தகுதி சரிபார்ப்பு",
     navRequests: "அவசரக் கோரிக்கைகள்",
     navInventory: "இரத்த இருப்பு (FEFO)",
     navExpiry: "காலாவதி & வீணாக்கம்",
@@ -290,12 +305,19 @@ const MESSAGES: Record<LanguageCode, Record<TranslationKey, string>> = {
     organAwarenessOnly: "விழிப்புணர்வு மட்டும்",
     organSub: "விழிப்புணர்வு மற்றும் அதிகாரப்பூர்வ அரசு பதிவு வழிகாட்டல் மட்டுமே.",
     organLinkLabel: "அதிகாரப்பூர்வ NOTTO தளம்",
+    forgotPassword: "கடவுச்சொல் மறந்துவிட்டதா?",
+    resetTitle: "கடவுச்சொல்லை மீட்டமைக்கவும்",
+    resetSub: "உங்கள் பதிவு செய்யப்பட்ட மின்னஞ்சலை உள்ளிடவும். பாதுகாப்பான மீட்டமைப்பு இணைப்பு அனுப்பப்படும்.",
+    sendResetBtn: "மீட்டமைப்பு இணைப்பை அனுப்பு",
+    backToSignIn: "உள்நுழைவுக்குத் திரும்பு",
+    resetSentMsg: "அந்த மின்னஞ்சலில் கணக்கு இருந்தால், கடவுச்சொல் மீட்டமைப்பு இணைப்பு அனுப்பப்பட்டுள்ளது. இன்பாக்ஸ் மற்றும் ஸ்பேம் கோப்புறையைப் பார்க்கவும்.",
   },
   hi: {
     appName: "हीमो लिंक AI",
     appTagline: "ब्लडलिंक AI पारिस्थितिकी तंत्र",
     navOverview: "अवलोकन",
     navDonor: "रक्तदाता पोर्टल",
+    navEligibility: "पात्रता जांच",
     navRequests: "आपातकालीन अनुरोध",
     navInventory: "रक्त भंडार (FEFO)",
     navExpiry: "समाप्ति और अपव्यय",
@@ -388,6 +410,12 @@ const MESSAGES: Record<LanguageCode, Record<TranslationKey, string>> = {
     organAwarenessOnly: "केवल जागरूकता",
     organSub: "केवल शैक्षिक जागरूकता और आधिकारिक पंजीकरण मार्गदर्शन।",
     organLinkLabel: "आधिकारिक NOTTO पोर्टल खोलें",
+    forgotPassword: "पासवर्ड भूल गए?",
+    resetTitle: "पासवर्ड रीसेट करें",
+    resetSub: "अपना पंजीकृत ईमेल दर्ज करें। हम आपको एक सुरक्षित रीसेट लिंक भेजेंगे।",
+    sendResetBtn: "रीसेट लिंक भेजें",
+    backToSignIn: "साइन इन पर वापस जाएँ",
+    resetSentMsg: "यदि उस ईमेल से कोई खाता है, तो पासवर्ड रीसेट लिंक भेज दिया गया है। कृपया अपना इनबॉक्स और स्पैम फ़ोल्डर जांचें।",
   },
 };
 

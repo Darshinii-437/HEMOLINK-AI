@@ -53,16 +53,18 @@ export function LoginPage() {
     signInWithGoogle,
     signInWithEmail,
     registerWithEmail,
+    resetPassword,
     refreshSession,
     signOut,
     clearError,
   } = useAuth();
   const { language, setLanguage, t } = useI18n();
-  const [authMode, setAuthMode] = useState<"signin" | "signup">("signin");
+  const [authMode, setAuthMode] = useState<"signin" | "signup" | "reset">("signin");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [localError, setLocalError] = useState<string | null>(null);
+  const [resetSent, setResetSent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const location = useLocation();
   const fromPath = (location.state as { from?: string } | null)?.from;
@@ -102,14 +104,29 @@ export function LoginPage() {
   const handleEmailSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setLocalError(null);
+    setResetSent(false);
     clearError();
+
+    if (!email.trim() || !email.includes("@")) {
+      setLocalError("Please enter a valid email address.");
+      return;
+    }
+
+    if (authMode === "reset") {
+      setSubmitting(true);
+      try {
+        const ok = await resetPassword?.(email.trim());
+        if (ok) {
+          setResetSent(true);
+        }
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
 
     if (authMode === "signup" && fullName.trim().length < 2) {
       setLocalError("Please enter your full name (at least 2 characters).");
-      return;
-    }
-    if (!email.trim() || !email.includes("@")) {
-      setLocalError("Please enter a valid email address.");
       return;
     }
     if (password.length < 6) {
@@ -171,40 +188,57 @@ export function LoginPage() {
           </p>
 
           <div className="auth-action-card">
-            <div className="auth-mode-tabs" role="tablist" aria-label="Authentication mode">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={authMode === "signin"}
-                className={`auth-mode-tab ${authMode === "signin" ? "auth-mode-tab--active" : ""}`}
-                onClick={() => {
-                  setAuthMode("signin");
-                  setLocalError(null);
-                  clearError();
-                }}
-              >
-                Sign In
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={authMode === "signup"}
-                className={`auth-mode-tab ${authMode === "signup" ? "auth-mode-tab--active" : ""}`}
-                onClick={() => {
-                  setAuthMode("signup");
-                  setLocalError(null);
-                  clearError();
-                }}
-              >
-                Create Account
-              </button>
-            </div>
+            {authMode === "reset" ? (
+              <div>
+                <h2 style={{ fontSize: "1.12rem", marginBottom: "0.25rem" }}>
+                  {t("resetTitle")}
+                </h2>
+                <p style={{ fontSize: "0.84rem", color: "var(--color-text-secondary)" }}>
+                  {t("resetSub")}
+                </p>
+              </div>
+            ) : (
+              <div className="auth-mode-tabs" role="tablist" aria-label="Authentication mode">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={authMode === "signin"}
+                  className={`auth-mode-tab ${authMode === "signin" ? "auth-mode-tab--active" : ""}`}
+                  onClick={() => {
+                    setAuthMode("signin");
+                    setLocalError(null);
+                    setResetSent(false);
+                    clearError();
+                  }}
+                >
+                  Sign In
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={authMode === "signup"}
+                  className={`auth-mode-tab ${authMode === "signup" ? "auth-mode-tab--active" : ""}`}
+                  onClick={() => {
+                    setAuthMode("signup");
+                    setLocalError(null);
+                    setResetSent(false);
+                    clearError();
+                  }}
+                >
+                  Create Account
+                </button>
+              </div>
+            )}
 
             {!firebaseEnv.configured && (
               <ErrorBanner
                 variant="warning"
                 message={`Sign-in is not configured yet (${firebaseEnv.missingKeys.join(", ")}).`}
               />
+            )}
+
+            {resetSent && (
+              <ErrorBanner variant="info" message={t("resetSentMsg")} />
             )}
 
             {activeError && (
@@ -249,19 +283,45 @@ export function LoginPage() {
                 />
               </div>
 
-              <div className="field-group">
-                <label htmlFor="auth-password" className="field-label">Password</label>
-                <input
-                  id="auth-password"
-                  type="password"
-                  className="field-input"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder={authMode === "signup" ? "Minimum 6 characters" : "Enter your password"}
-                  autoComplete={authMode === "signup" ? "new-password" : "current-password"}
-                  required
-                />
-              </div>
+              {authMode !== "reset" && (
+                <div className="field-group">
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem" }}>
+                    <label htmlFor="auth-password" className="field-label">Password</label>
+                    {authMode === "signin" && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAuthMode("reset");
+                          setLocalError(null);
+                          setResetSent(false);
+                          clearError();
+                        }}
+                        style={{
+                          background: "none",
+                          border: "none",
+                          padding: 0,
+                          color: "var(--color-mint)",
+                          fontSize: "0.8rem",
+                          fontWeight: 600,
+                          cursor: "pointer",
+                        }}
+                      >
+                        {t("forgotPassword")}
+                      </button>
+                    )}
+                  </div>
+                  <input
+                    id="auth-password"
+                    type="password"
+                    className="field-input"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder={authMode === "signup" ? "Minimum 6 characters" : "Enter your password"}
+                    autoComplete={authMode === "signup" ? "new-password" : "current-password"}
+                    required
+                  />
+                </div>
+              )}
 
               <button
                 type="submit"
@@ -270,22 +330,43 @@ export function LoginPage() {
               >
                 {submitting
                   ? "Please wait..."
-                  : authMode === "signup"
-                    ? "Create Account"
-                    : "Sign In"}
+                  : authMode === "reset"
+                    ? t("sendResetBtn")
+                    : authMode === "signup"
+                      ? "Create Account"
+                      : "Sign In"}
               </button>
+
+              {authMode === "reset" && (
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => {
+                    setAuthMode("signin");
+                    setLocalError(null);
+                    setResetSent(false);
+                    clearError();
+                  }}
+                >
+                  {t("backToSignIn")}
+                </button>
+              )}
             </form>
 
-            <div className="auth-divider">
-              <span>or</span>
-            </div>
+            {authMode !== "reset" && (
+              <>
+                <div className="auth-divider">
+                  <span>or</span>
+                </div>
 
-            <GoogleSignInButton
-              onClick={handleGoogleLogin}
-              loading={submitting}
-              disabled={!firebaseEnv.configured}
-              label={authMode === "signup" ? "Sign up with Google" : t("continueWithGoogle")}
-            />
+                <GoogleSignInButton
+                  onClick={handleGoogleLogin}
+                  loading={submitting}
+                  disabled={!firebaseEnv.configured}
+                  label={authMode === "signup" ? "Sign up with Google" : t("continueWithGoogle")}
+                />
+              </>
+            )}
 
             {status === "error" && firebaseUser && (
               <div style={{ display: "flex", gap: "0.6rem" }}>

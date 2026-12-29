@@ -154,4 +154,63 @@ describe("Multilingual system, Organ awareness, and Unified AI", () => {
     await user.click(screen.getByRole("button", { name: /Confirm & Execute/i }));
     expect(await screen.findByText(/Verified backend result/i)).toBeInTheDocument();
   });
+
+  it("stops voice playback immediately when Stop Voice is clicked", async () => {
+    const user = userEvent.setup();
+    const cancelSpy = vi.fn();
+    const speakSpy = vi.fn();
+    Object.defineProperty(window, "speechSynthesis", {
+      configurable: true,
+      value: {
+        cancel: cancelSpy,
+        speak: speakSpy,
+      },
+    });
+    vi.stubGlobal(
+      "SpeechSynthesisUtterance",
+      class MockUtterance {
+        text: string;
+        lang = "";
+        onstart: (() => void) | null = null;
+        onend: (() => void) | null = null;
+        onerror: (() => void) | null = null;
+        constructor(text: string) {
+          this.text = text;
+        }
+      }
+    );
+
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          sessionId: "sess-2",
+          capabilityUsed: "understand",
+          reply: "Wait 6 to 12 months after a tattoo before donating whole blood.",
+          language: "en",
+          workflowStep: 0,
+          sources: ["India NBTC Deferral Reference"],
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      )
+    );
+
+    render(
+      <I18nProvider>
+        <AuthContext.Provider value={makeAuthCtx()}>
+          <UnifiedAssistantDrawer open onClose={vi.fn()} currentModule="/education" />
+        </AuthContext.Provider>
+      </I18nProvider>
+    );
+
+    await user.type(screen.getByPlaceholderText(/ask or speak/i), "Can I donate after a tattoo?");
+    await user.click(screen.getByRole("button", { name: "Send" }));
+    expect(await screen.findByText(/6 to 12 months/i)).toBeInTheDocument();
+    expect(speakSpy).toHaveBeenCalled();
+
+    const stopBtn = await screen.findByRole("button", { name: /stop voice playback/i });
+    cancelSpy.mockClear();
+    await user.click(stopBtn);
+    expect(cancelSpy).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
+  });
 });

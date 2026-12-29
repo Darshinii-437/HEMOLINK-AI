@@ -10,6 +10,8 @@ import {
   HeartHandshake,
   MapPin,
   Send,
+  Square,
+  Volume2,
 } from "lucide-react";
 import { StatusBadge, type BadgeTone } from "../components/common/StatusBadge";
 import { AppLayout } from "../components/layout/AppLayout";
@@ -25,7 +27,7 @@ import {
   saveMyDonorProfile,
   sendAssistantMessage,
 } from "../services/platformApi";
-import type { UserRole } from "../types/auth";
+import type { LanguageCode, UserRole } from "../types/auth";
 import {
   BLOOD_GROUPS,
   type BloodRequest,
@@ -98,7 +100,40 @@ export function DashboardShellPage({ role }: DashboardShellPageProps) {
   const [unreadAlerts, setUnreadAlerts] = useState(0);
   const [aiQuery, setAiQuery] = useState("");
   const [aiReply, setAiReply] = useState<string | null>(null);
+  const [aiReplyLang, setAiReplyLang] = useState<LanguageCode>(language);
   const [aiBusy, setAiBusy] = useState(false);
+  const [aiSpeaking, setAiSpeaking] = useState(false);
+
+  const stopQuickVoice = () => {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // ignore
+      }
+    }
+    setAiSpeaking(false);
+  };
+
+  const speakQuickReply = () => {
+    if (!aiReply || typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    stopQuickVoice();
+    const utter = new SpeechSynthesisUtterance(aiReply.replace(/\*\*/g, "").replace(/`/g, ""));
+    const targetCode = aiReplyLang === "ta" ? "ta-IN" : aiReplyLang === "hi" ? "hi-IN" : "en-IN";
+    utter.lang = targetCode;
+    const voices = window.speechSynthesis.getVoices?.() ?? [];
+    const base = targetCode.split("-")[0];
+    const matched =
+      voices.find((v) => v.lang.toLowerCase() === targetCode.toLowerCase()) ??
+      voices.find((v) => v.lang.toLowerCase().startsWith(base));
+    if (matched) utter.voice = matched;
+    utter.onend = () => setAiSpeaking(false);
+    utter.onerror = () => setAiSpeaking(false);
+    setAiSpeaking(true);
+    window.speechSynthesis.speak(utter);
+  };
+
+  useEffect(() => () => stopQuickVoice(), []);
 
   const isFacility = role === "blood_bank" || role === "hospital" || role === "admin";
 
@@ -155,6 +190,7 @@ export function DashboardShellPage({ role }: DashboardShellPageProps) {
     e.preventDefault();
     const q = aiQuery.trim();
     if (!q || aiBusy) return;
+    stopQuickVoice();
     setAiBusy(true);
     setAiQuery("");
     try {
@@ -164,8 +200,10 @@ export function DashboardShellPage({ role }: DashboardShellPageProps) {
         currentModule: `/dashboard/${role}`,
       });
       setAiReply(resp.reply);
+      setAiReplyLang(resp.language);
     } catch {
       setAiReply("Could not reach the assistant right now. Try opening the AI drawer.");
+      setAiReplyLang("en");
     } finally {
       setAiBusy(false);
     }
@@ -396,9 +434,33 @@ export function DashboardShellPage({ role }: DashboardShellPageProps) {
               border: "1px solid var(--color-border)",
               fontSize: "0.86rem",
               color: aiReply ? "var(--color-white)" : "var(--color-text-secondary)",
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "space-between",
+              gap: "0.65rem",
             }}
           >
-            {aiReply ?? t("assistantQuickHint")}
+            <span>{aiReply ?? t("assistantQuickHint")}</span>
+            {aiReply && (
+              <div>
+                <button
+                  type="button"
+                  className={aiSpeaking ? "btn-danger btn-sm" : "prompt-chip"}
+                  style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem" }}
+                  onClick={() => (aiSpeaking ? stopQuickVoice() : speakQuickReply())}
+                >
+                  {aiSpeaking ? (
+                    <>
+                      <Square size={11} fill="currentColor" aria-hidden="true" /> Stop Voice
+                    </>
+                  ) : (
+                    <>
+                      <Volume2 size={13} aria-hidden="true" /> Listen
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
           </div>
 
           <form onSubmit={handleQuickAi} style={{ display: "flex", gap: "0.5rem" }}>

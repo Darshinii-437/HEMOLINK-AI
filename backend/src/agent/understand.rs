@@ -1,4 +1,4 @@
-use crate::models::user::LanguageCode;
+use crate::models::user::{LanguageCode, UserRole};
 
 pub struct KnowledgeEntry {
     pub id: &'static str,
@@ -9,60 +9,243 @@ pub struct KnowledgeEntry {
     pub hi: &'static str,
 }
 
-/// Grounded, trusted reference knowledge base (NBTC India / WHO / NOTTO guidelines).
+/// Concise, voice-friendly, grounded knowledge base (India NBTC / WHO / NOTTO / HEMO LINK AI Guide).
 const KB: &[KnowledgeEntry] = &[
     KnowledgeEntry {
+        id: "greeting",
+        keywords: &["hi", "hello", "hey", "good morning", "good evening", "good afternoon", "vanakkam", "namaste", "வணக்கம்", "नमस्ते", "हाय", "हेलो"],
+        source: "HEMO LINK AI Assistant",
+        en: "Hello! Ask me about blood donation, eligibility guidelines, tattoos or fever deferrals, blood components, FEFO expiry tracking, emergency requests, nearby banks, or organ donation awareness.",
+        ta: "வணக்கம்! இரத்ததானம், தகுதி விதிகள், இரத்தக் கூறுகள், FEFO காலாவதி, அவசரக் கோரிக்கை, அருகிலுள்ள வங்கிகள் அல்லது உறுப்பு தான விழிப்புணர்வு பற்றி என்ன வேண்டுமானாலும் கேளுங்கள்.",
+        hi: "नमस्ते! रक्तदान, पात्रता नियम, रक्त घटक, FEFO समाप्ति, आपातकालीन अनुरोध, निकटतम बैंक या अंगदान जागरूकता के बारे में कुछ भी पूछें।",
+    },
+    KnowledgeEntry {
+        id: "thanks_bye",
+        keywords: &["thank", "thanks", "thx", "bye", "ok", "okay", "nandri", "dhanyavad", "நன்றி", "धन्यवाद"],
+        source: "HEMO LINK AI Assistant",
+        en: "You're welcome! Let me know anytime you need help finding blood banks, checking donation info, or coordinating a request.",
+        ta: "மகிழ்ச்சி! இரத்த வங்கித் தேடல், தான வழிகாட்டுதல் அல்லது கோரிக்கை உதவி தேவைப்படும்போது எப்போது வேண்டுமானாலும் கேளுங்கள்.",
+        hi: "आपका स्वागत है! जब भी रक्तदान जानकारी, ब्लड बैंक या अनुरोध सहायता चाहिए हो, बेझिझक पूछें।",
+    },
+    KnowledgeEntry {
+        id: "identity",
+        keywords: &["who are you", "what can you do", "help me", "about this app", "what is hemolink", "what is bloodlink", "nee yaaru", "kaun ho", "உதவி", "मदद"],
+        source: "HEMO LINK AI Assistant",
+        en: "I am the unified HEMO LINK AI assistant. I answer blood donation questions, guide you step-by-step through donor/request/inventory workflows, and check verified backend stock or facilities with your confirmation.",
+        ta: "நான் HEMO LINK AI உதவியாளர். இரத்ததானக் கேள்விகளுக்குப் பதில் அளிக்கிறேன், பதிவு மற்றும் கோரிக்கை படிகளுக்கு வழிகாட்டுகிறேன், உங்கள் அனுமதியுடன் சரிபார்க்கப்பட்ட இருப்பையும் வங்கிகளையும் பார்க்கிறேன்.",
+        hi: "मैं HEMO LINK AI का एकीकृत सहायक हूँ। मैं रक्तदान के प्रश्नों का उत्तर देता हूँ, पंजीकरण/अनुरोध में मार्गदर्शन करता हूँ, और आपकी पुष्टि से सत्यापित स्टॉक की जांच करता हूँ।",
+    },
+    KnowledgeEntry {
+        id: "hemoglobin_anemia",
+        keywords: &["hemoglobin", "haemoglobin", "hb", "anemia", "iron", "low hb", "ஹீமோகுளோபின்", "இரத்த சோகை", "हीमोग्लोबिन", "एनीमिया"],
+        source: "India NBTC Voluntary Donation Guidelines",
+        en: "For whole blood donation in India, haemoglobin is generally expected to be at least 12.5 g/dL, checked onsite before donation. Iron-rich foods like spinach, lentils, jaggery, dates, and vitamin C help maintain healthy levels over time.",
+        ta: "இந்தியாவில் முழு இரத்ததானத்திற்கு ஹீமோகுளோபின் பொதுவாக குறைந்தது 12.5 g/dL இருக்க வேண்டும்; இது மையத்தில் நேரில் பரிசோதிக்கப்படும். கீரை, பருப்பு, பேரீச்சை, வெல்லம் போன்ற இரும்புச்சத்து உணவுகள் உதவும்.",
+        hi: "भारत में पूर्ण रक्तदान के लिए हीमोग्लोबिन सामान्यतः कम से कम 12.5 g/dL होना चाहिए, जिसकी जांच केंद्र पर की जाती है। पालक, दाल, गुड़, खजूर और विटामिन C स्तर बनाए रखने में मदद करते हैं।",
+    },
+    KnowledgeEntry {
+        id: "tattoo_piercing",
+        keywords: &["tattoo", "piercing", "ear piercing", "body art", "டாட்டூ", "பச்சை குத்து", "टैटू", "पियर्सिंग"],
+        source: "India NBTC Deferral Reference",
+        en: "After getting a tattoo or body piercing, standard Indian blood-bank guidelines typically advise waiting 6 to 12 months before donating whole blood to rule out infection risk. Always confirm the exact deferral period with the blood bank medical officer.",
+        ta: "டாட்டூ அல்லது துளையிடலுக்குப் (piercing) பிறகு, தொற்று அபாயத்தைத் தவிர்க்க பொதுவாக 6 முதல் 12 மாதங்கள் காத்திருக்க அறிவுறுத்தப்படுகிறது. சரியான காலத்தை இரத்த வங்கி மருத்துவ அதிகாரியிடம் உறுதிசெய்யவும்.",
+        hi: "टैटू या पियर्सिंग के बाद संक्रमण जोखिम से बचाव के लिए सामान्यतः 6 से 12 महीने प्रतीक्षा करने की सलाह दी जाती है। सटीक अवधि ब्लड बैंक के चिकित्सा अधिकारी से पुष्टि करें।",
+    },
+    KnowledgeEntry {
+        id: "fever_cold_infection",
+        keywords: &["fever", "cold", "cough", "flu", "sick", "infection", "antibiotic", "dengue", "malaria", "காய்ச்சல்", "சளி", "बुखार", "जुकाम", "सर्दी", "डेंगू"],
+        source: "WHO / NBTC Deferral Reference",
+        en: "Do not donate while having a fever, cold, cough, or active infection. Wait until you have completely recovered and completed antibiotics (often 7–14 days for minor illness; longer for malaria or dengue, typically 3–6 months — confirm onsite).",
+        ta: "காய்ச்சல், சளி, இருமல் அல்லது தொற்று இருக்கும்போது இரத்ததானம் செய்ய வேண்டாம். முழுமையாகக் குணமடைந்து மருந்துகள் முடித்த பின் காத்திருக்கவும் (மலேரியா/டெங்கு என்றால் இன்னும் அதிக காலம் தேவை; மருத்துவ அதிகாரியிடம் சரிபார்க்கவும்).",
+        hi: "बुखार, सर्दी, खांसी या सक्रिय संक्रमण के दौरान रक्तदान न करें। पूरी तरह ठीक होने और एंटीबायोटिक खत्म होने तक प्रतीक्षा करें (मलेरिया/डेंगू में अधिक समय — केंद्र पर पुष्टि करें)।",
+    },
+    KnowledgeEntry {
+        id: "vaccine_medication",
+        keywords: &["vaccine", "vaccination", "covid", "tablet", "medicine", "medication", "painkiller", "aspirin", "தடுப்பூசி", "மருந்து", "टीका", "वैक्सीन", "दवा"],
+        source: "India NBTC Donation Reference",
+        en: "Deferral periods depend on the specific vaccine or medicine. For example, many routine or inactivated vaccines involve a short wait (often 14 days), while live vaccines or blood-affecting drugs need longer waits. Bring your medicine list for onsite medical officer review.",
+        ta: "காத்திருப்பு காலம் தடுப்பூசி அல்லது மருந்தின் வகையைப் பொறுத்தது (சில தடுப்பூசிகளுக்கு 14 நாட்கள்; சில மருந்துகளுக்கு அதிக காலம்). உங்கள் மருந்து விவரங்களை மருத்துவ அதிகாரியிடம் தெரிவிக்கவும்.",
+        hi: "प्रतीक्षा अवधि टीके या दवा के प्रकार पर निर्भर करती है। कई नियमित टीकों में लगभग 14 दिन का अंतराल होता है। केंद्र पर जांच के समय अपनी दवाओं की जानकारी जरूर दें।",
+    },
+    KnowledgeEntry {
+        id: "chronic_conditions",
+        keywords: &["diabetes", "sugar", "blood pressure", "bp", "hypertension", "thyroid", "heart", "சர்க்கரை", "இரத்த அழுத்தம்", "मधुमेह", "शुगर", "बीपी"],
+        source: "India NBTC General Screening Reference",
+        en: "People with well-controlled blood pressure or diabetes managed by diet or oral tablets may sometimes be considered, while insulin-dependent diabetes or unstable heart conditions are typically deferred. Final approval always belongs to the examining medical officer.",
+        ta: "கட்டுப்பாட்டில் உள்ள இரத்த அழுத்தம் அல்லது மாத்திரையால் கட்டுப்படும் சர்க்கரை நோய் உள்ளவர்கள் சில நேரங்களில் பரிசீலிக்கப்படலாம்; ஆனால் இன்சுலின் அல்லது தீவிர இதயப் பிரச்சினை இருந்தால் பொதுவாக தவிர்க்கப்படும். இறுதி முடிவை மருத்துவரே எடுப்பார்.",
+        hi: "नियंत्रित बीपी या गोली से नियंत्रित मधुमेह में कभी-कभी अनुमति मिल सकती है, जबकि इंसुलिन या अस्थिर हृदय स्थिति में सामान्यतः रोक होती है। अंतिम निर्णय चिकित्सा अधिकारी ही लेते हैं।",
+    },
+    KnowledgeEntry {
+        id: "women_donation",
+        keywords: &["period", "menstruation", "pregnant", "pregnancy", "breastfeeding", "female", "women", "மாதவிடாய்", "கர்ப்பம்", "पीरियड", "गर्भावस्था"],
+        source: "WHO / NBTC Screening Reference",
+        en: "Women should not donate during pregnancy or early postpartum/breastfeeding (commonly deferred 6–12 months after delivery). During menstruation, donation may be possible if feeling completely well with adequate haemoglobin, evaluated onsite.",
+        ta: "கர்ப்ப காலத்திலும் பிரசவத்திற்குப் பிந்தைய 6–12 மாதங்களுக்கும் இரத்ததானம் செய்யக் கூடாது. மாதவிடாய் நாட்களில் நலமாகவும் போதுமான ஹீமோகுளோபினுடனும் இருந்தால் மருத்துவ அதிகாரி மதிப்பிடுவார்.",
+        hi: "गर्भावस्था और प्रसव के बाद सामान्यतः 6–12 महीने तक रक्तदान नहीं किया जाता। पीरियड के दौरान यदि आप पूरी तरह स्वस्थ हैं और हीमोग्लोबिन ठीक है, तो केंद्र पर डॉक्टर मूल्यांकन करेंगे।",
+    },
+    KnowledgeEntry {
+        id: "interval_frequency",
+        keywords: &["how often", "frequency", "interval", "again", "next time", "gap", "90 days", "120 days", "எத்தனை நாள்", "இடைவெளி", "कितने दिन", "दोबारा"],
+        source: "India NBTC Voluntary Donation Guidelines",
+        en: "For whole blood in India, the typical minimum recovery gap is 90 days for males and 120 days for females. Plateletpheresis donations can have shorter intervals when approved by the blood bank.",
+        ta: "இந்தியாவில் முழு இரத்ததான இடைவெளி பொதுவாக ஆண்களுக்கு 90 நாட்களும் பெண்களுக்கு 120 நாட்களும் ஆகும். பிளேட்லெட் தானத்திற்கு குறுகிய இடைவெளி அனுமதிக்கப்படலாம்.",
+        hi: "भारत में पूर्ण रक्तदान का सामान्य अंतराल पुरुषों के लिए 90 दिन और महिलाओं के लिए 120 दिन है। प्लेटलेट दान के लिए अंतराल कम हो सकता है।",
+    },
+    KnowledgeEntry {
+        id: "volume_duration",
+        keywords: &["how much blood", "how long", "minutes", "350", "450", "ml", "time taken", "duration", "எவ்வளவு", "நேரம்", "कितना खून", "कितना समय"],
+        source: "NBTC / Red Cross Reference",
+        en: "A standard donation collects 350 ml (weight >= 45 kg) or 450 ml (weight >= 50 kg), which is less than 10% of adult blood volume. The needle time is about 8–12 minutes; plan 45–60 minutes total including screening and rest.",
+        ta: "ஒரு சாதாரண தானத்தில் 350 மி.லி. (எடை ≥ 45 கிலோ) அல்லது 450 மி.லி. (எடை ≥ 50 கிலோ) சேகரிக்கப்படும். சேகரிப்பு நேரம் சுமார் 8–12 நிமிடம்; மொத்தமாக 45–60 நிமிடம் ஒதுக்கவும்.",
+        hi: "एक सामान्य दान में 350 मि.ली. (वजन ≥ 45 किग्रा) या 450 मि.ली. (वजन ≥ 50 किग्रा) रक्त लिया जाता है। संग्रह में लगभग 8–12 मिनट और पूरी प्रक्रिया में 45–60 मिनट लगते हैं।",
+    },
+    KnowledgeEntry {
+        id: "food_hydration",
+        keywords: &["eat", "food", "drink", "water", "hydrate", "breakfast", "empty stomach", "coffee", "tea", "alcohol", "smoke", "சாப்பிட", "தண்ணீர்", "உணவு", "खाना", "पानी", "भोजन"],
+        source: "NBTC Before & After Care",
+        en: "Never donate on an empty stomach. Eat a light, low-fat meal 2–3 hours prior, drink plenty of water (500 ml before arriving), get good sleep, and avoid alcohol for 24 hours before donation.",
+        ta: "வெறும் வயிற்றில் இரத்ததானம் செய்ய வேண்டாம். 2–3 மணி நேரத்திற்கு முன் சத்தான உணவு அருந்தி, நன்கு தண்ணீர் குடித்து, 24 மணி நேரம் மதுவைத் தவிர்க்கவும்.",
+        hi: "खाली पेट रक्तदान न करें। 2–3 घंटे पहले हल्का संतुलित भोजन लें, खूब पानी पिएं, अच्छी नींद लें और 24 घंटे पहले शराब से बचें।",
+    },
+    KnowledgeEntry {
+        id: "aftercare_exercise",
+        keywords: &["after donation", "exercise", "gym", "workout", "drive", "dizzy", "faint", "weak", "rest", "bandage", "care", "உடற்பயிற்சி", "தலைசுற்றல்", "ஓய்வு", "व्यायाम", "चक्कर", "आराम"],
+        source: "NBTC After-Donation Care",
+        en: "After donating, rest 10–15 minutes with refreshments, keep the bandage dry for several hours, drink extra fluids, and avoid heavy lifting, gym workouts, or smoking for the rest of the day. If dizzy, sit or lie down immediately and inform staff.",
+        ta: "தானத்திற்குப் பின் 10–15 நிமிடம் ஓய்வெடுத்து பானம் அருந்துங்கள். அன்று கனமான வேலை, ஜிம் அல்லது புகைபிடிப்பதைத் தவிர்க்கவும். தலைசுற்றல் வந்தால் உடனடியாக அமர்ந்து ஊழியர்களிடம் தெரிவிக்கவும்.",
+        hi: "रक्तदान के बाद 10–15 मिनट विश्राम और जलपान लें। उस दिन भारी वजन, जिम और धूम्रपान से बचें। चक्कर आने पर तुरंत बैठ जाएँ या लेट जाएँ और स्टाफ को बताएँ।",
+    },
+    KnowledgeEntry {
+        id: "safety_needles",
+        keywords: &["safe", "safety", "needle", "reuse", "hiv", "hepatitis", "infection risk", "test", "screen", "பாதுகாப்பு", "ஊசி", "सुरक्षित", "सुई"],
+        source: "WHO Blood Safety Reference",
+        en: "Donating blood at a licensed blood bank is very safe — every donor gets a brand-new, sterile, single-use needle and bag kit that is discarded after use. Every collected unit is screened for transfusion-transmissible infections before release.",
+        ta: "உரிமம் பெற்ற இரத்த வங்கியில் தானம் செய்வது மிகவும் பாதுகாப்பானது — ஒவ்வொருவருக்கும் புதிய ஒருமுறை பயன்படுத்தும் ஊசி மட்டுமே பயன்படுத்தப்படும். சேகரிக்கப்பட்ட இரத்தம் அனைத்து தொற்று பரிசோதனைகளுக்கும் உட்படுத்தப்படும்.",
+        hi: "लाइसेंस प्राप्त ब्लड बैंक में रक्तदान पूरी तरह सुरक्षित है — हर बार नई, स्टेराइल और एकल-उपयोग सुई का उपयोग होता है। जारी करने से पहले हर यूनिट की संक्रमण जांच होती है।",
+    },
+    KnowledgeEntry {
         id: "eligibility_general",
-        keywords: &["eligible", "eligibility", "who can donate", "age", "weight", "தகுதி", "யார்", "வயது", "எடை", "पात्रता", "कौन", "उम्र", "वजन", "donate panna"],
-        source: "India NBTC / e-RaktKosh General Donation Guidelines",
-        en: "General reference criteria in India typically include healthy adults aged 18–65 years, minimum weight 45 kg (50 kg for 450 ml), normal haemoglobin (generally >= 12.5 g/dL), and standard recovery intervals (usually 90 days for males / 120 days for females for whole blood). Final medical eligibility is always assessed onsite by an authorized medical officer.",
-        ta: "பொது வழிகாட்டல்: 18–65 வயதுடைய ஆரோக்கியமான பெரியவர்கள், குறைந்தது 45 கிலோ எடை, போதுமான ஹீமோகுளோபின் (>= 12.5 g/dL) மற்றும் சரியான இடைவெளி (முழு இரத்தம்: பொதுவாக ஆண்கள் 90 நாட்கள் / பெண்கள் 120 நாட்கள்) தேவை. இறுதித் தகுதியை மருத்துவ அதிகாரியே நேரில் உறுதிசெய்வார்.",
-        hi: "सामान्य दिशानिर्देश: 18–65 वर्ष के स्वस्थ वयस्क, न्यूनतम वजन 45 किग्रा, सामान्य हीमोग्लोबिन (>= 12.5 g/dL) और उचित अंतराल (पूर्ण रक्त: सामान्यतः पुरुष 90 दिन / महिलाएं 120 दिन)। अंतिम पात्रता अधिकृत चिकित्सा अधिकारी द्वारा ही तय की जाती है।",
+        keywords: &["eligible", "eligibility", "who can donate", "age", "weight", "criteria", "தகுதி", "வயது", "எடை", "पात्रता", "उम्र", "वजन", "donate panna"],
+        source: "India NBTC Voluntary Donation Guidelines",
+        en: "General criteria in India: healthy adults aged 18–65 years, minimum 45 kg (50 kg for 450 ml), haemoglobin >= 12.5 g/dL, and normal pulse/BP. Final eligibility is always assessed onsite by an authorized medical officer.",
+        ta: "பொதுத் தகுதி: 18–65 வயது, குறைந்தது 45 கிலோ எடை, ஹீமோகுளோபின் ≥ 12.5 g/dL. இறுதித் தகுதியை மருத்துவ அதிகாரியே நேரில் உறுதிசெய்வார்.",
+        hi: "सामान्य पात्रता: 18–65 वर्ष आयु, न्यूनतम 45 किग्रा वजन और हीमोग्लोबिन ≥ 12.5 g/dL। अंतिम पात्रता केंद्र पर चिकित्सा अधिकारी तय करते हैं।",
     },
     KnowledgeEntry {
         id: "components_shelf_life",
-        keywords: &["component", "prbc", "platelet", "plasma", "ffp", "cryo", "expiry", "shelf life", "fefo", "காலாவதி", "பிளேட்லெட்", "பிளாஸ்மா", "प्लेटलेट", "प्लाज्मा", "समाप्ति"],
-        source: "WHO Blood Transfusion Safety / NBTC Storage Reference",
-        en: "Blood components have distinct standard shelf-life rules: Whole Blood (35 days, CPDA-1, 2–6°C), Packed RBCs (42 days, SAGM, 2–6°C), Platelets (5 days, 20–24°C with continuous agitation), Fresh Frozen Plasma / FFP & Cryoprecipitate (365 days at <= −18°C). FEFO (First Expiry, First Out) prioritizes earliest-expiring safe units to minimize wastage; actual bag labels and blood-bank SOP always govern release.",
-        ta: "இரத்தக் கூறுகளின் நிலையான சேமிப்புக் காலம்: முழு இரத்தம் (35 நாட்கள்), PRBC (42 நாட்கள்), பிளேட்லெட்டுகள் (5 நாட்கள்), FFP / கிரையோபிரெசிபிடேட் (365 நாட்கள், <= −18°C). FEFO (முதலில் காலாவதியாகுபவை முதலில்) முறை வீணாக்கத்தைக் குறைக்கிறது.",
-        hi: "रक्त घटकों का मानक संग्रहण जीवन: पूर्ण रक्त (35 दिन), PRBC (42 दिन), प्लेटलेट्स (5 दिन), FFP / क्रायोप्रेसिपिटेट (365 दिन, <= −18°C)। FEFO (पहले समाप्ति, पहले उपयोग) अपव्यय को कम करता है; वास्तविक बैग लेबल और SOP मान्य होते हैं।",
+        keywords: &["component", "prbc", "platelet", "plasma", "ffp", "cryo", "whole blood", "expiry", "expire", "shelf life", "fefo", "wastage", "காலாவதி", "பிளேட்லெட்", "பிளாஸ்மா", "प्लेटलेट", "प्लाज्मा", "समाप्ति"],
+        source: "WHO / NBTC Storage Reference",
+        en: "Standard shelf lives: Whole Blood 35 days (CPDA-1, 2–6°C), PRBC 42 days (SAGM, 2–6°C), Platelets 5 days (20–24°C with agitation), FFP & Cryoprecipitate 365 days (<= −18°C). FEFO (First Expiry, First Out) issues earliest-expiring safe units first to cut preventable wastage.",
+        ta: "நிலையான சேமிப்புக் காலம்: முழு இரத்தம் 35 நாட்கள், PRBC 42 நாட்கள், பிளேட்லெட் 5 நாட்கள், FFP / கிரையோ 365 நாட்கள் (≤ −18°C). FEFO முறை முதலில் காலாவதியாகுபவற்றைப் பயன்படுத்தி வீணாக்கத்தைக் குறைக்கிறது.",
+        hi: "मानक जीवनकाल: पूर्ण रक्त 35 दिन, PRBC 42 दिन, प्लेटलेट्स 5 दिन, FFP / क्रायो 365 दिन (≤ −18°C)। FEFO पहले समाप्त होने वाली यूनिट को प्राथमिकता देकर अपव्यय कम करता है।",
     },
     KnowledgeEntry {
         id: "procedure_and_docs",
-        keywords: &["document", "id proof", "before donation", "after donation", "procedure", "prepare", "ஆவணம்", "நடைமுறை", "தயாரிப்பு", "दस्तावेज़", "प्रक्रिया", "पहले", "बाद"],
-        source: "India NBTC Voluntary Blood Donation Procedure",
-        en: "Bring a valid government photo ID, stay well hydrated, eat a balanced meal before arriving, and avoid alcohol/strenuous exercise. The process includes registration, confidential medical screening, donation (~10–15 min), and observation with refreshments. After donation, rest briefly, hydrate well, and avoid heavy lifting for the rest of the day.",
-        ta: "செல்லுபடியாகும் அரசு புகைப்பட அடையாள அட்டை எடுத்துச் செல்லுங்கள். நன்கு தண்ணீர் குடித்து, சரிவிகித உணவு அருந்திச் செல்லவும். பதிவு, மருத்துவப் பரிசோதனை, இரத்ததானம் (~10–15 நிமிடம்) மற்றும் ஓய்வுக்குப் பின் திரவ உணவுகள் எடுத்துக்கொண்டு அன்று கடுமையான வேலைகளைத் தவிர்க்கவும்.",
-        hi: "वैध सरकारी फोटो पहचान पत्र साथ रखें। पहले पर्याप्त पानी और संतुलित भोजन लें। प्रक्रिया में पंजीकरण, चिकित्सा जांच, रक्तदान (~10–15 मिनट) और जलपान के साथ विश्राम शामिल है। रक्तदान के बाद भारी श्रम से बचें और तरल पदार्थ लें।",
-    },
-    KnowledgeEntry {
-        id: "organ_awareness",
-        keywords: &["organ", "notto", "rotto", "sotto", "thota", "pledge", "உறுப்பு", "अंगदान", "uruppu", "angdaan"],
-        source: "NOTTO (National Organ & Tissue Transplant Organisation, India) / THOTA",
-        en: "Organ donation awareness covers living donation (e.g., a kidney or part of liver under THOTA regulations) and deceased donation after brain-stem or circulatory death with family consent. Official pledge registration in India is managed through NOTTO (notto.mohfw.gov.in), ROTTO, and SOTTO. HEMO LINK AI strictly provides awareness and registration info only — no organ tracking, matching, or allocation.",
-        ta: "உறுப்பு தான விழிப்புணர்வு THOTA சட்டத்தின் கீழ் உயிருள்ள மற்றும் மூளைச்சாவு/மரணத்திற்குப் பின் தானம் பற்றித் தெரிவிக்கிறது. இந்தியாவில் அதிகாரப்பூர்வ பதிவு NOTTO, ROTTO மற்றும் SOTTO வழியாக நடைபெறுகிறது. HEMO LINK AI விழிப்புணர்வுத் தகவல்களை மட்டுமே வழங்குகிறது.",
-        hi: "अंगदान जागरूकता THOTA नियमों के अंतर्गत जीवित और मरणोपरांत अंगदान तथा परिवार की सहमति को समझाती है। आधिकारिक पंजीकरण NOTTO, ROTTO और SOTTO द्वारा किया जाता है। HEMO LINK AI केवल जागरूकता और पंजीकरण मार्गदर्शन देता है।",
+        keywords: &["document", "id proof", "aadhaar", "passport", "procedure", "process", "steps", "prepare", "ஆவணம்", "அடையாள", "दस्तावेज़", "आधार", "प्रक्रिया"],
+        source: "India NBTC Voluntary Donation Procedure",
+        en: "Bring a valid government photo ID (Aadhaar, Passport, Driving Licence, or Voter ID). The flow is: registration, confidential medical screening, sterile donation (~10 minutes), and short observation with refreshments.",
+        ta: "செல்லுபடியாகும் அரசு புகைப்பட அடையாள அட்டை (ஆதார், பாஸ்போர்ட், ஓட்டுநர் உரிமம்) எடுத்துச் செல்லுங்கள். பதிவு, மருத்துவப் பரிசோதனை, இரத்ததானம் (~10 நிமிடம்), மற்றும் ஓய்வு/பானம் என்பது நடைமுறை.",
+        hi: "वैध सरकारी फोटो आईडी (आधार, पासपोर्ट, लाइसेंस, वोटर आईडी) साथ रखें। प्रक्रिया: पंजीकरण, चिकित्सा जांच, रक्तदान (~10 मिनट), और जलपान के साथ विश्राम।",
     },
     KnowledgeEntry {
         id: "blood_groups_basics",
-        keywords: &["blood group", "abo", "rh", "o positive", "o negative", "ab", "இரத்த வகை", "रक्त समूह", "iratham"],
+        keywords: &["blood group", "blood type", "abo", "rh", "o positive", "o negative", "ab positive", "ab negative", "a positive", "b positive", "universal", "இரத்த வகை", "रक्त समूह", "iratham"],
         source: "WHO / Red Cross Educational Reference",
-        en: "Human blood is classified by ABO (A, B, AB, O) and Rh (positive/negative) systems, giving 8 major groups. Group concepts explain why matched testing matters, but actual transfusion compatibility must always be confirmed by laboratory cross-matching performed by authorized blood bank personnel.",
-        ta: "மனித இரத்தம் ABO (A, B, AB, O) மற்றும் Rh (+/-) அடிப்படையில் 8 முக்கிய வகைகளாகப் பிரிக்கப்படுகிறது. ஆனால் உண்மையான இரத்த மாற்றுப் பொருத்தத்தை ஆய்வக cross-match பரிசோதனை மூலமே அங்கீகரிக்கப்பட்ட இரத்த வங்கி உறுதிசெய்யும்.",
-        hi: "मानव रक्त ABO (A, B, AB, O) और Rh (+/-) प्रणाली से 8 मुख्य समूहों में वर्गीकृत होता है। वास्तविक ट्रांसफ्यूज़न संगतता केवल अधिकृत ब्लड बैंक में लैब क्रॉस-मैच परीक्षण द्वारा ही तय की जाती है।",
+        en: "Blood is grouped by ABO (A, B, AB, O) and Rh (+/−), giving 8 common types. Educational charts explain general concepts, but real transfusion safety always requires lab cross-matching by a licensed blood bank before every transfusion.",
+        ta: "இரத்தம் ABO (A, B, AB, O) மற்றும் Rh (+/−) அடிப்படையில் 8 வகைகளாகப் பிரிக்கப்படுகிறது. ஆனால் ஒவ்வொரு இரத்த மாற்றத்திற்கும் ஆய்வக cross-match பரிசோதனை கட்டாயம்.",
+        hi: "रक्त को ABO (A, B, AB, O) और Rh (+/−) से 8 प्रमुख समूहों में बांटा जाता है। वास्तविक ट्रांसफ्यूज़न से पहले अधिकृत ब्लड बैंक में लैब क्रॉस-मैच परीक्षण अनिवार्य है।",
+    },
+    KnowledgeEntry {
+        id: "location_privacy",
+        keywords: &["location", "gps", "privacy", "share", "revoke", "stop sharing", "consent", "இருப்பிடம்", "தனியுரிமை", "लोकेशन", "प्राइवेसी"],
+        source: "HEMO LINK AI Privacy Design",
+        en: "Donor location sharing is strictly temporary and consent-based. It starts only if you voluntarily accept a request and turn on location sharing, and you can click Revoke anytime — it also stops automatically once the request closes.",
+        ta: "கொடையாளர் இருப்பிடப் பகிர்வு தற்காலிகமானது மற்றும் அனுமதியுடன் மட்டுமே. நீங்கள் கோரிக்கையை ஏற்று அனுமதித்தால் மட்டுமே தொடங்கும்; எப்போது வேண்டுமானாலும் Revoke செய்யலாம்.",
+        hi: "डोनर लोकेशन शेयरिंग पूरी तरह अस्थायी और सहमति-आधारित है। यह केवल अनुरोध स्वीकार करने और अनुमति देने पर शुरू होती है, और Revoke करने या अनुरोध बंद होने पर तुरंत रुक जाती है।",
+    },
+    KnowledgeEntry {
+        id: "account_password_lang",
+        keywords: &["password", "forgot", "reset", "login", "sign up", "register", "language", "tamil", "hindi", "english", "கடவுச்சொல்", "மொழி", "पासवर्ड", "भाषा"],
+        source: "HEMO LINK AI Account Guide",
+        en: "Use Sign In / Create Account with Email or Google on the login page. If you forgot your password, click 'Forgot password?' to receive a reset link. Change English, Tamil, or Hindi anytime from the top-right language menu without losing your work.",
+        ta: "உள்நுழைவு பக்கத்தில் Google அல்லது மின்னஞ்சல் மூலம் உள்நுழையலாம். கடவுச்சொல் மறந்தால் 'Forgot password?' கிளிக் செய்யவும். மேலே உள்ள மொழி மெனுவில் தமிழ்/ஆங்கிலம்/இந்தி மாற்றலாம்.",
+        hi: "लॉगिन पेज पर Google या ईमेल से साइन इन/साइन अप करें। पासवर्ड भूलने पर 'Forgot password?' से रीसेट लिंक पाएँ। ऊपर दाएँ भाषा मेनू से कभी भी भाषा बदलें।",
+    },
+    KnowledgeEntry {
+        id: "organ_awareness",
+        keywords: &["organ", "notto", "rotto", "sotto", "thota", "pledge", "cornea", "eye donation", "உறுப்பு", "अंगदान", "uruppu", "angdaan"],
+        source: "NOTTO / THOTA Official Reference",
+        en: "Organ donation in India is governed by THOTA (1994). Official pledge registration happens through NOTTO (notto.mohfw.gov.in), ROTTO, and SOTTO. HEMO LINK AI strictly shares awareness info only — no organ tracking, matching, trading, or allocation.",
+        ta: "இந்தியாவில் உறுப்பு தானம் THOTA சட்டத்தின் கீழ் NOTTO, ROTTO, SOTTO வழியாகப் பதிவு செய்யப்படுகிறது. HEMO LINK AI விழிப்புணர்வுத் தகவல்களை மட்டுமே வழங்குகிறது.",
+        hi: "भारत में अंगदान THOTA (1994) के अंतर्गत NOTTO, ROTTO और SOTTO द्वारा पंजीकृत होता है। HEMO LINK AI केवल जागरूकता और आधिकारिक मार्गदर्शन देता है।",
     },
 ];
+
+/// Role-aware reply tailoring greetings and "what can you do" directly to the logged-in account.
+pub fn retrieve_role_aware_reply(
+    input: &str,
+    language: LanguageCode,
+    role: Option<UserRole>,
+    user_name: &str,
+) -> Option<(String, Vec<String>)> {
+    let lower = input.to_ascii_lowercase();
+    let is_greeting = ["hi", "hello", "hey", "vanakkam", "namaste", "வணக்கம்", "नमस्ते", "good morning", "good evening", "good afternoon"]
+        .iter()
+        .any(|kw| {
+            if kw.len() <= 3 {
+                lower.split(|c: char| !c.is_alphanumeric()).any(|t| t == *kw)
+            } else {
+                lower.contains(*kw)
+            }
+        });
+    let is_help = ["who are you", "what can you do", "help me", "what should i do", "என்ன செய்யலாம்", "क्या कर सकते"]
+        .iter()
+        .any(|kw| lower.contains(*kw));
+
+    if is_greeting || is_help {
+        let first_name = user_name.split_whitespace().next().unwrap_or(user_name);
+        let text = match (language, role) {
+            (LanguageCode::Ta, Some(UserRole::Donor)) => format!("வணக்கம் {first_name}! நீங்கள் தன்னார்வ கொடையாளராக உள்ளீர்கள். தகுதி சுய-சரிபார்ப்பு (/eligibility), தயார்நிலை புதுப்பிப்பு, அவசரக் கோரிக்கைகளுக்குப் பதிலளிப்பது, அல்லது இரத்ததானக் கேள்விகள் பற்றி என்னிடம் கேட்கலாம்."),
+            (LanguageCode::Ta, Some(UserRole::Patient)) => format!("வணக்கம் {first_name}! அவசர இரத்தக் கோரிக்கை உருவாக்க, அருகிலுள்ள இரத்த வங்கிகளை வரைபடத்தில் காண, அல்லது இரத்த இருப்பைச் சரிபார்க்க உதவுகிறேன்."),
+            (LanguageCode::Ta, Some(UserRole::Hospital)) => format!("வணக்கம் {first_name}! மருத்துவமனைக் கோரிக்கை ஒருங்கிணைப்பு, இரத்த வங்கி இருப்பு மற்றும் காலாவதி அறிக்கைகளைப் பார்க்க உதவுகிறேன்."),
+            (LanguageCode::Ta, Some(UserRole::BloodBank)) => format!("வணக்கம் {first_name}! FEFO இரத்த அலகு சேர்க்கை, காலாவதி கண்காணிப்பு, மற்றும் வீணாக்கத் தடுப்பு அறிக்கைகளில் உதவுகிறேன்."),
+            (LanguageCode::Hi, Some(UserRole::Donor)) => format!("नमस्ते {first_name}! आप स्वैच्छिक रक्तदाता के रूप में लॉग इन हैं। आप पात्रता सेल्फ-चेक, उपलब्धता अपडेट, आपातकालीन अनुरोधों पर प्रतिक्रिया या रक्तदान संबंधी प्रश्न पूछ सकते हैं।"),
+            (LanguageCode::Hi, Some(UserRole::Patient)) => format!("नमस्ते {first_name}! मैं आपातकालीन रक्त अनुरोध बनाने, निकटतम ब्लड बैंक खोजने और उपलब्धता जांचने में मदद कर सकता हूँ।"),
+            (LanguageCode::Hi, Some(UserRole::Hospital)) => format!("नमस्ते {first_name}! अस्पताल अनुरोध समन्वय, ब्लड बैंक स्टॉक और समाप्ति रिपोर्ट के लिए मुझसे पूछें।"),
+            (LanguageCode::Hi, Some(UserRole::BloodBank)) => format!("नमस्ते {first_name}! FEFO यूनिट प्रबंधन, समाप्ति अलर्ट और स्टॉक समीक्षा के लिए मैं सहायता कर सकता हूँ।"),
+            (LanguageCode::En, Some(UserRole::Donor)) => format!("Hello {first_name}! Since you're signed in as a Voluntary Donor, I can help you check general donation eligibility, update your availability & consents, review open emergency requests, or answer donation questions."),
+            (LanguageCode::En, Some(UserRole::Patient)) => format!("Hello {first_name}! As a Patient/Family Requester, I can help you check live blood availability, find nearby blood banks on the map, create an emergency request, and track donor responses."),
+            (LanguageCode::En, Some(UserRole::Hospital)) => format!("Hello {first_name}! For your Hospital workspace, I can help coordinate emergency requests, review blood bank stock freshness, and inspect FEFO expiry reports."),
+            (LanguageCode::En, Some(UserRole::BloodBank)) => format!("Hello {first_name}! For your Blood Bank workspace, I can guide unit registration, explain FEFO shelf-life rules, check expiry alerts, and review stock reports."),
+            (LanguageCode::Ta, _) => format!("வணக்கம் {first_name}! இரத்ததானம், இருப்புத் தேடல் அல்லது அவசரக் கோரிக்கை குறித்து என்னிடம் கேளுங்கள்."),
+            (LanguageCode::Hi, _) => format!("नमस्ते {first_name}! रक्तदान, स्टॉक खोज या आपातकालीन अनुरोध के बारे में कुछ भी पूछें।"),
+            _ => format!("Hello {first_name}! Ask me about donation eligibility, blood components, FEFO expiry rules, nearby blood banks, or emergency requests."),
+        };
+        return Some((text, vec!["HEMO LINK AI Role-Aware Assistant".to_string()]));
+    }
+
+    retrieve_knowledge(input, language)
+}
 
 pub fn retrieve_knowledge(input: &str, language: LanguageCode) -> Option<(String, Vec<String>)> {
     let lower = input.to_ascii_lowercase();
     let mut best: Option<(&KnowledgeEntry, usize)> = None;
 
     for entry in KB {
-        let score = entry
-            .keywords
-            .iter()
-            .filter(|kw| lower.contains(*kw))
-            .count();
+        let mut score = 0usize;
+        for kw in entry.keywords {
+            if kw.len() <= 3 {
+                // Short words like "hi" or "bp" must match on word boundaries so "this" doesn't trigger "hi"!
+                let boundary_hit = lower
+                    .split(|c: char| !c.is_alphanumeric())
+                    .any(|tok| tok == *kw);
+                if boundary_hit {
+                    score += 2;
+                }
+            } else if lower.contains(*kw) {
+                score += kw.len().min(10);
+            }
+        }
         if score > 0 && best.map_or(true, |(_, s)| score > s) {
             best = Some((entry, score));
         }
@@ -76,4 +259,25 @@ pub fn retrieve_knowledge(input: &str, language: LanguageCode) -> Option<(String
         };
         (text.to_string(), vec![entry.source.to_string()])
     })
+}
+
+/// Tailored fallback acknowledging the user's actual topic instead of repeating one fixed wall of text.
+pub fn dynamic_fallback(input: &str, language: LanguageCode) -> String {
+    let topic = input
+        .chars()
+        .take(70)
+        .collect::<String>()
+        .trim()
+        .to_string();
+    match language {
+        LanguageCode::Ta => format!(
+            "\"{topic}\" பற்றி உங்கள் கேள்வியைப் புரிந்துகொண்டேன், ஆனால் இதற்கு இன்னும் துல்லியமான AI இணைப்பு தேவை. இப்போது இரத்ததான தகுதி (டாட்டூ, காய்ச்சல், ஹீமோகுளோபின், தடுப்பூசி), இரத்த வகை/கூறுகள், FEFO காலாவதி, இருப்பு தேடல், அல்லது அவசரக் கோரிக்கை குறித்துக் கேட்கலாம்."
+        ),
+        LanguageCode::Hi => format!(
+            "मैंने \"{topic}\" से जुड़ा आपका प्रश्न समझा, पर इसके लिए विस्तृत सामान्य उत्तर देने हेतु लाइव LLM कुंजी (GEMINI_API_KEY) अभी सेट नहीं है। अभी आप रक्तदान पात्रता (टैटू, बुखार, हीमोग्लोबिन, टीका), रक्त घटक, FEFO समाप्ति, स्टॉक जांच या अनुरोध मार्गदर्शन पूछ सकते हैं।"
+        ),
+        LanguageCode::En => format!(
+            "I don't have a specific verified entry for \"{topic}\" yet without a live AI model key (GEMINI_API_KEY in backend/.env). Right now I can give specific answers on eligibility, hemoglobin, tattoos, fever/vaccines, diabetes/BP, before/after care, blood components & FEFO, live stock/facilities, request tracking, location privacy, or organ awareness."
+        ),
+    }
 }

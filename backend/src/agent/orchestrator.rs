@@ -1,13 +1,13 @@
 use chrono::Utc;
 use uuid::Uuid;
 
-use crate::agent::{act, guide, safety, understand};
+use crate::agent::{act, guide, llm, safety, understand};
 use crate::error::AppError;
 use crate::models::domain::{
     AgentCapability, AgentToolLog, AgentTurn, AssistantConfirmRequest, AssistantMessageRequest,
     AssistantResponse,
 };
-use crate::models::user::{LanguageCode, UserRecord};
+use crate::models::user::{LanguageCode, UserRecord, UserRole};
 use crate::state::AppState;
 
 const MAX_RECENT_TURNS: usize = 16;
@@ -133,17 +133,70 @@ pub async fn process_message(
         });
     }
 
-    // 4. UNDERSTAND capability (grounded multilingual RAG knowledge base)
-    let (reply, sources) = match understand::retrieve_knowledge(input, language) {
-        Some((text, src)) => (text, src),
-        None => {
-            let msg = match language {
-                LanguageCode::Ta => "நான் இரத்ததான வழிகாட்டுதல்கள், இரத்தக் கூறுகள் மற்றும் FEFO காலாவதி விதிகள், படிப்படியான பதிவு/கோரிக்கை வழிகாட்டல், சரிபார்க்கப்பட்ட இரத்த இருப்பு & மருத்துவமனைத் தேடல், மற்றும் உங்கள் உறுதிப்படுத்தலுடன் கோரிக்கை உருவாக்க உதவ முடியும். உங்களுக்கு என்ன உதவி வேண்டும்?",
-                LanguageCode::Hi => "मैं रक्तदान दिशानिर्देश, रक्त घटक और FEFO समाप्ति नियम, चरण-दर-चरण पंजीकरण/अनुरोध मार्गदर्शन, सत्यापित रक्त भंडार व अस्पताल खोज, और आपकी पुष्टि के साथ अनुरोध बनाने में मदद कर सकता हूँ। मैं आपकी क्या सहायता करूँ?",
-                LanguageCode::En => "I can help you with blood donation guidelines, component shelf-life & FEFO rules, step-by-step registration/request guidance, checking verified inventory/facilities, or drafting a blood request with your confirmation. How can I assist you?",
-            };
-            (msg.to_string(), vec!["HEMO LINK AI Unified Assistant".to_string()])
-        }
+    // 4. UNDERSTAND capability: try optional real Gemini LLM first (when GEMINI_API_KEY is configured),
+    // then fall back to the expanded 20+ topic grounded knowledge engine, and never repeat a blind boilerplate wall.
+    let units = state
+        .domain
+        .list_blood_units(None, None, None)
+        .await
+        .unwrap_or_default();
+    let avail_units = units
+        .iter()
+        .filter(|u| u.status == crate::models::domain::UnitStatus::Available)
+        .count();
+    let active_reqs = state
+        .domain
+        .list_blood_requests()
+        .await
+        .unwrap_or_default()
+        .len();
+    let verified_facilities = state
+        .users
+        .list_all()
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|u| {
+            u.account_status == crate::models::user::AccountStatus::Active
+                && matches!(
+                    u.verified_role,
+                    Some(crate::models::user::UserRole::Hospital | crate::models::user::UserRole::BloodBank)
+                )
+        })
+        .count();
+    let live_snapshot = format!(
+        "available_blood_units={avail_units}, total_requests={active_reqs}, active_facilities={verified_facilities}"
+    );
+
+    let role_label = match user.verified_role {
+        Some(UserRole::Donor) => "Voluntary Donor",
+        Some(UserRole::Patient) => "Patient / Family Requester",
+        Some(UserRole::Hospital) => "Hospital",
+        Some(UserRole::BloodBank) => "Blood Bank",
+        Some(UserRole::Admin) => "Platform Administrator",
+        None => "New User",
+    };
+
+    let (reply, sources) = if let Some(llm_text) = llm::generate_grounded_reply(
+        input,
+        &user.display_name,
+        role_label,
+        language,
+        &session.recent_turns,
+        &live_snapshot,
+    )
+    .await
+    {
+        (llm_text, vec!["HEMO LINK AI · Gemini Grounded Assistant".to_string()])
+    } else if let Some((text, src)) =
+        understand::retrieve_role_aware_reply(input, language, user.verified_role, &user.display_name)
+    {
+        (text, src)
+    } else {
+        (
+            understand::dynamic_fallback(input, language),
+            vec!["HEMO LINK AI Local Knowledge Engine".to_string()],
+        )
     };
 
     append_turn(&mut session, "user", input, None, now);

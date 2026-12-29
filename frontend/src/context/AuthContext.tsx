@@ -11,6 +11,7 @@ import {
 import {
   createUserWithEmailAndPassword,
   onAuthStateChanged,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut as firebaseSignOut,
@@ -54,6 +55,7 @@ export interface AuthContextValue {
   signInWithGoogle: () => Promise<boolean>;
   signInWithEmail?: (email: string, password: string) => Promise<boolean>;
   registerWithEmail?: (name: string, email: string, password: string) => Promise<boolean>;
+  resetPassword?: (email: string) => Promise<boolean>;
   completeOnboarding: (payload: OnboardingPayload) => Promise<NextStep | null>;
   refreshSession: () => Promise<void>;
   updateProfile: (payload: UpdateProfilePayload) => Promise<UserProfile>;
@@ -215,6 +217,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [hydrateFromBackend]
   );
 
+  const resetPassword = useCallback(async (email: string): Promise<boolean> => {
+    const auth = getFirebaseAuth();
+    if (!auth) {
+      setError("Authentication is not configured yet.");
+      return false;
+    }
+    setError(null);
+    try {
+      await sendPasswordResetEmail(auth, email.trim());
+      return true;
+    } catch (err) {
+      const code =
+        err && typeof err === "object" && "code" in err
+          ? String((err as { code?: unknown }).code)
+          : "";
+      // Prevent account enumeration: treat user-not-found identically to success.
+      if (code === "auth/user-not-found") {
+        return true;
+      }
+      setError(mapAuthError(err).message);
+      return false;
+    }
+  }, []);
+
   const completeOnboarding = useCallback(
     async (payload: OnboardingPayload): Promise<NextStep | null> => {
       setError(null);
@@ -292,6 +318,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signInWithGoogle,
       signInWithEmail,
       registerWithEmail,
+      resetPassword,
       completeOnboarding,
       refreshSession,
       updateProfile,
@@ -310,6 +337,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signInWithGoogle,
       signInWithEmail,
       registerWithEmail,
+      resetPassword,
       completeOnboarding,
       refreshSession,
       updateProfile,

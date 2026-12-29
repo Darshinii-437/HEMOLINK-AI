@@ -5,6 +5,7 @@ import {
   Bell,
   BookOpen,
   Bot,
+  ClipboardCheck,
   Clock,
   Droplets,
   HeartHandshake,
@@ -60,6 +61,7 @@ export function AppLayout({ children }: AppLayoutProps) {
   const navItems = [
     { to: `/dashboard/${role}`, label: t("navOverview"), icon: LayoutDashboard, show: true },
     { to: "/donor", label: t("navDonor"), icon: HeartHandshake, show: role === "donor" },
+    { to: "/eligibility", label: t("navEligibility"), icon: ClipboardCheck, show: true },
     { to: "/requests", label: t("navRequests"), icon: Activity, show: true },
     {
       to: "/inventory",

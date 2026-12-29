@@ -37,15 +37,29 @@ export function GravityAmbientBackground() {
       typeof window.matchMedia === "function" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    let width = (canvas.width = window.innerWidth);
-    let height = (canvas.height = window.innerHeight);
+    const calcParticleCount = (w: number, h: number) =>
+      Math.min(48, Math.max(18, Math.floor((w * h) / 34000)));
 
-    const count = Math.min(48, Math.max(24, Math.floor((width * height) / 34000)));
-    const particles: Particle[] = Array.from({ length: count }, (_, idx) => {
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+
+    const resizeCanvas = () => {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    resizeCanvas();
+
+    const makeParticle = (idx: number): Particle => {
       const isCrimson = idx % 13 === 0;
-      const color = isCrimson
-        ? PALETTE[4]
-        : PALETTE[idx % 4];
+      const color = isCrimson ? PALETTE[4] : PALETTE[idx % 4];
       const depth = 0.45 + Math.random() * 0.85;
       return {
         x: Math.random() * width,
@@ -57,13 +71,28 @@ export function GravityAmbientBackground() {
         alpha: isCrimson ? 0.55 : 0.26 + Math.random() * 0.32,
         depth,
       };
-    });
+    };
+
+    const particles: Particle[] = Array.from({ length: calcParticleCount(width, height) }, (_, idx) =>
+      makeParticle(idx)
+    );
 
     const pointer = { x: -9999, y: -9999, active: false };
 
     const handleResize = () => {
-      width = canvas.width = window.innerWidth;
-      height = canvas.height = window.innerHeight;
+      const prevW = width || 1;
+      const prevH = height || 1;
+      resizeCanvas();
+      // Keep existing nodes proportionally framed when shrinking or expanding window
+      const scaleX = width / prevW;
+      const scaleY = height / prevH;
+      for (const p of particles) {
+        p.x *= scaleX;
+        p.y *= scaleY;
+      }
+      const desired = calcParticleCount(width, height);
+      while (particles.length > desired) particles.pop();
+      while (particles.length < desired) particles.push(makeParticle(particles.length));
     };
 
     const handlePointerMove = (e: PointerEvent) => {

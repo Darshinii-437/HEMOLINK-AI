@@ -8,6 +8,7 @@ import { AdminVerificationPage } from "./pages/AdminVerificationPage";
 import { DashboardShellPage } from "./pages/DashboardShellPage";
 import { DonorPortalPage } from "./pages/DonorPortalPage";
 import { EducationPage } from "./pages/EducationPage";
+import { EligibilityCheckerPage } from "./pages/EligibilityCheckerPage";
 import { EmergencyRequestsPage } from "./pages/EmergencyRequestsPage";
 import { ExpiryMonitorPage } from "./pages/ExpiryMonitorPage";
 import { FacilitiesPage } from "./pages/FacilitiesPage";
@@ -102,6 +103,14 @@ export function AppRoutes() {
         element={
           <ProtectedRoute allowedRoles={["donor"]}>
             <DonorPortalPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/eligibility"
+        element={
+          <ProtectedRoute>
+            <EligibilityCheckerPage />
           </ProtectedRoute>
         }
       />

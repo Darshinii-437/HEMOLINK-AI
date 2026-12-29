@@ -196,14 +196,22 @@ pub async fn try_handle_act(
             .await?;
 
         let reply = if mine.is_empty() {
-            "You have no active blood requests recorded right now.".to_string()
+            match language {
+                LanguageCode::Ta => "தற்போது செயலில் உள்ள இரத்தக் கோரிக்கைகள் எதுவும் இல்லை.".to_string(),
+                LanguageCode::Hi => "वर्तमान में आपका कोई सक्रिय रक्त अनुरोध दर्ज नहीं है।".to_string(),
+                LanguageCode::En => "You have no active blood requests recorded right now.".to_string(),
+            }
         } else {
             let summary: Vec<String> = mine
                 .iter()
                 .take(5)
                 .map(|r| format!("{} {} ({:?}) at {}", r.units_needed, r.blood_group.as_str(), r.status, r.hospital_name))
                 .collect();
-            format!("Latest request status from backend records: {}.", summary.join("; "))
+            match language {
+                LanguageCode::Ta => format!("சமீபத்திய கோரிக்கை நிலைகள்: {}.", summary.join("; ")),
+                LanguageCode::Hi => format!("नवीनतम अनुरोध स्थिति: {}.", summary.join("; ")),
+                LanguageCode::En => format!("Latest request status from backend records: {}.", summary.join("; ")),
+            }
         };
         return Ok(Some(ActOutcome {
             reply,
@@ -235,7 +243,11 @@ pub async fn try_handle_act(
                 })
                 .await?;
             return Ok(Some(ActOutcome {
-                reply: "You are not authorized to dispatch donor notifications with your current role.".to_string(),
+                reply: match language {
+                    LanguageCode::Ta => "உங்கள் தற்போதைய கணக்குப் பங்கு மூலம் கொடையாளர்களுக்கு அறிவிப்பு அனுப்ப அனுமதி இல்லை.".to_string(),
+                    LanguageCode::Hi => "आपकी वर्तमान भूमिका से रक्तदाताओं को अधिसूचना भेजने की अनुमति नहीं है।".to_string(),
+                    LanguageCode::En => "You are not authorized to dispatch donor notifications with your current role.".to_string(),
+                },
                 pending_action: None,
                 data: None,
             }));
