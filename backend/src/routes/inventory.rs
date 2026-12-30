@@ -148,9 +148,94 @@ pub async fn create_unit(
 
     let saved = state.domain.add_blood_unit(unit, tx).await?;
     let today = now.date_naive();
+    let days_until_expiry = (saved.expiry_date - today).num_days();
+    let expiry_risk = compute_expiry_risk(saved.expiry_date, &saved.component_code, today);
+
+    // Immediately alert blood bank & active hospitals when added units are expiring/expired (or notify restock).
+    if matches!(
+        expiry_risk,
+        ExpiryRisk::Expired | ExpiryRisk::Critical | ExpiryRisk::Warning
+    ) {
+        let severity = match expiry_risk {
+            ExpiryRisk::Expired | ExpiryRisk::Critical => "critical",
+            _ => "warning",
+        };
+        let title = if expiry_risk == ExpiryRisk::Expired {
+            format!("Unit {} is already expired", saved.unit_code)
+        } else {
+            format!("FEFO expiry alert: {}", saved.unit_code)
+        };
+        let body = format!(
+            "{} ({}) at {} expires on {} ({} day(s)). Review immediately under facility FEFO SOP.",
+            saved.blood_group.as_str(),
+            saved.component_code,
+            saved.blood_bank_name,
+            saved.expiry_date,
+            days_until_expiry
+        );
+        let mut recipients = vec![user.id];
+        if matches!(expiry_risk, ExpiryRisk::Expired | ExpiryRisk::Critical) {
+            for acct in state.users.list_all().await? {
+                if acct.account_status == crate::models::user::AccountStatus::Active
+                    && matches!(acct.verified_role, Some(UserRole::Hospital | UserRole::BloodBank))
+                    && !recipients.contains(&acct.id)
+                {
+                    recipients.push(acct.id);
+                }
+            }
+        }
+        for rid in recipients {
+            state
+                .domain
+                .create_notification(crate::models::domain::NotificationRecord {
+                    id: Uuid::new_v4(),
+                    recipient_user_id: rid,
+                    category: "expiry_alert".to_string(),
+                    severity: severity.to_string(),
+                    title: title.clone(),
+                    body: body.clone(),
+                    language: crate::models::user::LanguageCode::En,
+                    related_entity_type: Some("blood_unit".to_string()),
+                    related_entity_id: Some(saved.id),
+                    read_at: None,
+                    created_at: now,
+                })
+                .await?;
+        }
+    } else {
+        for acct in state.users.list_all().await? {
+            if acct.account_status == crate::models::user::AccountStatus::Active
+                && acct.verified_role == Some(UserRole::Hospital)
+            {
+                state
+                    .domain
+                    .create_notification(crate::models::domain::NotificationRecord {
+                        id: Uuid::new_v4(),
+                        recipient_user_id: acct.id,
+                        category: "inventory_update".to_string(),
+                        severity: "info".to_string(),
+                        title: format!("New {} stock added", saved.blood_group.as_str()),
+                        body: format!(
+                            "{} added unit {} ({}, expires {}).",
+                            saved.blood_bank_name,
+                            saved.unit_code,
+                            saved.component_code,
+                            saved.expiry_date
+                        ),
+                        language: acct.preferred_language,
+                        related_entity_type: Some("blood_unit".to_string()),
+                        related_entity_id: Some(saved.id),
+                        read_at: None,
+                        created_at: now,
+                    })
+                    .await?;
+            }
+        }
+    }
+
     Ok(Json(BloodUnitView {
-        days_until_expiry: (saved.expiry_date - today).num_days(),
-        expiry_risk: compute_expiry_risk(saved.expiry_date, &saved.component_code, today),
+        days_until_expiry,
+        expiry_risk,
         freshness: compute_freshness(saved.updated_at, now),
         unit: saved,
     }))
@@ -212,6 +297,45 @@ pub async fn update_unit_status(
     };
 
     let saved = state.domain.update_blood_unit(unit, tx).await?;
+    if matches!(saved.status, UnitStatus::Expired | UnitStatus::Discarded) {
+        let label = if saved.status == UnitStatus::Expired {
+            "expired"
+        } else {
+            "discarded"
+        };
+        for acct in state.users.list_all().await? {
+            if acct.account_status == crate::models::user::AccountStatus::Active
+                && (acct.id == saved.blood_bank_user_id
+                    || acct.verified_role == Some(UserRole::Hospital))
+            {
+                state
+                    .domain
+                    .create_notification(crate::models::domain::NotificationRecord {
+                        id: Uuid::new_v4(),
+                        recipient_user_id: acct.id,
+                        category: "expiry_alert".to_string(),
+                        severity: if saved.status == UnitStatus::Expired {
+                            "critical".to_string()
+                        } else {
+                            "warning".to_string()
+                        },
+                        title: format!("Unit {} marked {label}", saved.unit_code),
+                        body: format!(
+                            "{} ({}) at {} was marked {label}.",
+                            saved.blood_group.as_str(),
+                            saved.component_code,
+                            saved.blood_bank_name
+                        ),
+                        language: acct.preferred_language,
+                        related_entity_type: Some("blood_unit".to_string()),
+                        related_entity_id: Some(saved.id),
+                        read_at: None,
+                        created_at: now,
+                    })
+                    .await?;
+            }
+        }
+    }
     let today = now.date_naive();
     Ok(Json(BloodUnitView {
         days_until_expiry: (saved.expiry_date - today).num_days(),

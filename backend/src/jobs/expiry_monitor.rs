@@ -50,26 +50,39 @@ pub async fn run_expiry_sweep(state: &AppState) -> Result<(usize, usize), AppErr
                 let group = unit.blood_group.as_str().to_string();
                 let unit_id = unit.id;
                 state.domain.update_blood_unit(unit, tx).await?;
-                state
-                    .domain
-                    .create_notification(NotificationRecord {
-                        id: Uuid::new_v4(),
-                        recipient_user_id: owner,
-                        category: "expiry_alert".to_string(),
-                        severity: "critical".to_string(),
-                        title: format!("Unit {code} expired"),
-                        body: format!(
-                            "{group} unit {code} passed its expiry date and was moved to Expired for mandatory stock review."
-                        ),
-                        language: LanguageCode::En,
-                        related_entity_type: Some("blood_unit".to_string()),
-                        related_entity_id: Some(unit_id),
-                        read_at: None,
-                        created_at: now,
-                    })
-                    .await?;
+                let mut recipients = vec![owner];
+                if let Ok(all_users) = state.users.list_all().await {
+                    for acct in all_users {
+                        if acct.account_status == crate::models::user::AccountStatus::Active
+                            && acct.verified_role == Some(crate::models::user::UserRole::Hospital)
+                            && !recipients.contains(&acct.id)
+                        {
+                            recipients.push(acct.id);
+                        }
+                    }
+                }
+                for rid in recipients {
+                    state
+                        .domain
+                        .create_notification(NotificationRecord {
+                            id: Uuid::new_v4(),
+                            recipient_user_id: rid,
+                            category: "expiry_alert".to_string(),
+                            severity: "critical".to_string(),
+                            title: format!("Unit {code} expired"),
+                            body: format!(
+                                "{group} unit {code} passed its expiry date and was moved to Expired for mandatory stock review."
+                            ),
+                            language: LanguageCode::En,
+                            related_entity_type: Some("blood_unit".to_string()),
+                            related_entity_id: Some(unit_id),
+                            read_at: None,
+                            created_at: now,
+                        })
+                        .await?;
+                    alerts_sent += 1;
+                }
                 marked_expired += 1;
-                alerts_sent += 1;
             }
             ExpiryRisk::Critical | ExpiryRisk::Warning => {
                 let existing = state

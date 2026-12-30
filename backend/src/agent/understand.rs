@@ -85,11 +85,18 @@ const KB: &[KnowledgeEntry] = &[
     },
     KnowledgeEntry {
         id: "interval_frequency",
-        keywords: &["how often", "frequency", "interval", "again", "next time", "gap", "90 days", "120 days", "எத்தனை நாள்", "இடைவெளி", "कितने दिन", "दोबारा"],
+        keywords: &[
+            "when to donate", "when can i donate", "when should i donate", "when i can donate",
+            "when to give blood", "best time to donate", "right time to donate",
+            "how often", "frequency", "interval", "donate again", "next time",
+            "next donation", "gap", "90 days", "120 days", "3 months", "4 months",
+            "eppo", "eppodhu", "எப்போது", "எத்தனை நாள்", "இடைவெளி",
+            "kab", "कितने दिन", "कब दान", "कब दे", "दोबारा",
+        ],
         source: "India NBTC Voluntary Donation Guidelines",
-        en: "For whole blood in India, the typical minimum recovery gap is 90 days for males and 120 days for females. Plateletpheresis donations can have shorter intervals when approved by the blood bank.",
-        ta: "இந்தியாவில் முழு இரத்ததான இடைவெளி பொதுவாக ஆண்களுக்கு 90 நாட்களும் பெண்களுக்கு 120 நாட்களும் ஆகும். பிளேட்லெட் தானத்திற்கு குறுகிய இடைவெளி அனுமதிக்கப்படலாம்.",
-        hi: "भारत में पूर्ण रक्तदान का सामान्य अंतराल पुरुषों के लिए 90 दिन और महिलाओं के लिए 120 दिन है। प्लेटलेट दान के लिए अंतराल कम हो सकता है।",
+        en: "You can donate whole blood whenever you are healthy, well-rested, fed, and meet general eligibility (18–65 yrs, ≥ 45 kg, Hb ≥ 12.5 g/dL). After a previous whole blood donation in India, wait at least 90 days (males) or 120 days (females) before donating again — or check your readiness on the Eligibility Self-Check page (/eligibility). Avoid donating while sick, fasting, or immediately after alcohol, tattoos, or surgery.",
+        ta: "நீங்கள் ஆரோக்கியமாகவும், நல்ல ஓய்வு மற்றும் உணவுடன், பொதுத் தகுதிகளுக்கு (18–65 வயது, ≥ 45 கிலோ, Hb ≥ 12.5 g/dL) பொருந்தும்போதும் எப்போது வேண்டுமானாலும் இரத்ததானம் செய்யலாம். முந்தைய தானத்திற்குப் பிறகு ஆண்கள் குறைந்தது 90 நாட்களும், பெண்கள் 120 நாட்களும் காத்திருக்க வேண்டும். /eligibility பக்கத்தில் சுய-சரிபார்ப்பு செய்யலாம்.",
+        hi: "जब आप स्वस्थ हों, भोजन व पर्याप्त आराम के साथ हों और सामान्य पात्रता (18–65 वर्ष, ≥ 45 किग्रा, Hb ≥ 12.5 g/dL) पूरी करें, तब आप रक्तदान कर सकते हैं। पिछले पूर्ण रक्तदान के बाद पुरुषों को कम से कम 90 दिन और महिलाओं को 120 दिन प्रतीक्षा करनी चाहिए। आप /eligibility पर सेल्फ-चेक भी कर सकते हैं।",
     },
     KnowledgeEntry {
         id: "volume_duration",
@@ -101,7 +108,12 @@ const KB: &[KnowledgeEntry] = &[
     },
     KnowledgeEntry {
         id: "food_hydration",
-        keywords: &["eat", "food", "drink", "water", "hydrate", "breakfast", "empty stomach", "coffee", "tea", "alcohol", "smoke", "சாப்பிட", "தண்ணீர்", "உணவு", "खाना", "पानी", "भोजन"],
+        keywords: &[
+            "eat", "food", "meal", "drink", "water", "hydrate", "breakfast", "lunch",
+            "fasting", "empty stomach", "coffee", "tea", "alcohol", "smoke", "smoking",
+            "sleep", "before donation", "before donating", "what to eat", "what should i eat",
+            "சாப்பிட", "தண்ணீர்", "உணவு", "खाना", "पानी", "भोजन", "खाली पेट",
+        ],
         source: "NBTC Before & After Care",
         en: "Never donate on an empty stomach. Eat a light, low-fat meal 2–3 hours prior, drink plenty of water (500 ml before arriving), get good sleep, and avoid alcohol for 24 hours before donation.",
         ta: "வெறும் வயிற்றில் இரத்ததானம் செய்ய வேண்டாம். 2–3 மணி நேரத்திற்கு முன் சத்தான உணவு அருந்தி, நன்கு தண்ணீர் குடித்து, 24 மணி நேரம் மதுவைத் தவிர்க்கவும்.",
@@ -109,11 +121,51 @@ const KB: &[KnowledgeEntry] = &[
     },
     KnowledgeEntry {
         id: "aftercare_exercise",
-        keywords: &["after donation", "exercise", "gym", "workout", "drive", "dizzy", "faint", "weak", "rest", "bandage", "care", "உடற்பயிற்சி", "தலைசுற்றல்", "ஓய்வு", "व्यायाम", "चक्कर", "आराम"],
+        keywords: &[
+            "after donation", "after donating", "recovery", "recover", "exercise", "gym",
+            "workout", "drive", "driving", "dizzy", "faint", "weak", "rest", "bandage",
+            "aftercare", "after care", "take care", "self care", "travel", "swim", "heavy lifting", "உடற்பயிற்சி", "தலைசுற்றல்", "ஓய்வு",
+            "व्यायाम", "चक्कर", "आराम",
+        ],
         source: "NBTC After-Donation Care",
         en: "After donating, rest 10–15 minutes with refreshments, keep the bandage dry for several hours, drink extra fluids, and avoid heavy lifting, gym workouts, or smoking for the rest of the day. If dizzy, sit or lie down immediately and inform staff.",
         ta: "தானத்திற்குப் பின் 10–15 நிமிடம் ஓய்வெடுத்து பானம் அருந்துங்கள். அன்று கனமான வேலை, ஜிம் அல்லது புகைபிடிப்பதைத் தவிர்க்கவும். தலைசுற்றல் வந்தால் உடனடியாக அமர்ந்து ஊழியர்களிடம் தெரிவிக்கவும்.",
         hi: "रक्तदान के बाद 10–15 मिनट विश्राम और जलपान लें। उस दिन भारी वजन, जिम और धूम्रपान से बचें। चक्कर आने पर तुरंत बैठ जाएँ या लेट जाएँ और स्टाफ को बताएँ।",
+    },
+    KnowledgeEntry {
+        id: "surgery_transfusion",
+        keywords: &[
+            "surgery", "operation", "transfusion", "hospitalized", "dental", "tooth",
+            "stitch", "endoscopy", "அறுவை", "ஆபரேஷன்", "सर्जरी", "ऑपरेशन",
+        ],
+        source: "India NBTC Deferral Reference",
+        en: "After major surgery or receiving a blood transfusion, standard Indian guidelines typically require waiting 6–12 months before donating. Minor dental procedures usually have a shorter wait (24 hours to 1 month depending on antibiotics). Confirm exact timing with the blood bank medical officer.",
+        ta: "பெரிய அறுவை சிகிச்சை அல்லது இரத்த மாற்றத்திற்குப் பிறகு பொதுவாக 6–12 மாதங்கள் காத்திருக்க வேண்டும். சிறிய பல் சிகிச்சைக்கு குறுகிய காலம் போதுமானது; மருத்துவ அதிகாரியிடம் உறுதிசெய்யவும்.",
+        hi: "बड़ी सर्जरी या ब्लड ट्रांसफ्यूज़न के बाद सामान्यतः 6–12 महीने प्रतीक्षा आवश्यक होती है। छोटे डेंटल उपचार में अंतराल कम हो सकता है — केंद्र के चिकित्सा अधिकारी से पुष्टि करें।",
+    },
+    KnowledgeEntry {
+        id: "why_donate_benefits",
+        keywords: &[
+            "why donate", "benefit", "benefits", "advantage", "good for health",
+            "save life", "first time", "nervous", "scared", "pain", "painful", "hurt",
+            "side effect", "side effects", "வலி", "பயன்", "நன்மை", "दर्द", "फायदे", "लाभ",
+        ],
+        source: "WHO / Red Cross Voluntary Donation Reference",
+        en: "One whole blood donation can help save up to three lives through separated components (PRBC, platelets, plasma). For most healthy donors it causes only a quick pinch when the needle goes in, and your body replenishes fluid within 24–48 hours and red cells over several weeks.",
+        ta: "ஒரு முழு இரத்ததானம் PRBC, பிளேட்லெட், பிளாஸ்மா என மூன்று பேருக்கு உதவக்கூடும். ஊசி குத்தும்போது ஒரு சிறிய வலி மட்டுமே இருக்கும்; 24–48 மணி நேரத்தில் திரவ அளவு மீண்டும் இயல்புக்கு வரும்.",
+        hi: "एक पूर्ण रक्तदान से तीन लोगों की जान बचाने में मदद मिल सकती है (PRBC, प्लेटलेट्स, प्लाज्मा)। सुई लगते समय हल्की चुभन ही होती है और 24–48 घंटों में तरल मात्रा सामान्य हो जाती है।",
+    },
+    KnowledgeEntry {
+        id: "where_to_donate",
+        keywords: &[
+            "where to donate", "where can i donate", "donation center", "donation camp",
+            "blood camp", "blood bank near", "nearest bank", "enga donate", "kahan donate",
+            "எங்கே தானம்", "कहाँ दान",
+        ],
+        source: "HEMO LINK AI Facilities Discovery",
+        en: "You can donate at any licensed government or registered blood bank or authorized donation camp. Open the Facilities & Map page (/facilities) and click 'Use My Live Location' to view nearby blood banks & hospitals right on the page — call ahead to confirm donation hours.",
+        ta: "உரிமம் பெற்ற அரசு அல்லது பதிவு செய்யப்பட்ட இரத்த வங்கிகள் மற்றும் முகாம்களில் தானம் செய்யலாம். /facilities பக்கத்தில் 'Use My Live Location' கிளிக் செய்து அருகிலுள்ள மையங்களைப் பாருங்கள்.",
+        hi: "आप किसी भी लाइसेंस प्राप्त सरकारी या पंजीकृत ब्लड बैंक या अधिकृत शिविर में दान कर सकते हैं। /facilities पेज पर 'Use My Live Location' से निकटतम केंद्र देखें।",
     },
     KnowledgeEntry {
         id: "safety_needles",
@@ -125,11 +177,15 @@ const KB: &[KnowledgeEntry] = &[
     },
     KnowledgeEntry {
         id: "eligibility_general",
-        keywords: &["eligible", "eligibility", "who can donate", "age", "weight", "criteria", "தகுதி", "வயது", "எடை", "पात्रता", "उम्र", "वजन", "donate panna"],
+        keywords: &[
+            "eligible", "eligibility", "who can donate", "can i donate", "am i eligible",
+            "self check", "age", "weight", "criteria", "donate blood", "blood donation",
+            "தகுதி", "வயது", "எடை", "पात्रता", "उम्र", "वजन", "donate panna", "raktdaan",
+        ],
         source: "India NBTC Voluntary Donation Guidelines",
-        en: "General criteria in India: healthy adults aged 18–65 years, minimum 45 kg (50 kg for 450 ml), haemoglobin >= 12.5 g/dL, and normal pulse/BP. Final eligibility is always assessed onsite by an authorized medical officer.",
-        ta: "பொதுத் தகுதி: 18–65 வயது, குறைந்தது 45 கிலோ எடை, ஹீமோகுளோபின் ≥ 12.5 g/dL. இறுதித் தகுதியை மருத்துவ அதிகாரியே நேரில் உறுதிசெய்வார்.",
-        hi: "सामान्य पात्रता: 18–65 वर्ष आयु, न्यूनतम 45 किग्रा वजन और हीमोग्लोबिन ≥ 12.5 g/dL। अंतिम पात्रता केंद्र पर चिकित्सा अधिकारी तय करते हैं।",
+        en: "General criteria in India: healthy adults aged 18–65 years, minimum 45 kg (50 kg for 450 ml), haemoglobin >= 12.5 g/dL, and normal pulse/BP. Try the Eligibility Self-Check page (/eligibility) to check your readiness — final eligibility is always assessed onsite by an authorized medical officer.",
+        ta: "பொதுத் தகுதி: 18–65 வயது, குறைந்தது 45 கிலோ எடை, ஹீமோகுளோபின் ≥ 12.5 g/dL. /eligibility பக்கத்தில் சுய-சரிபார்ப்பு செய்யலாம். இறுதித் தகுதியை மருத்துவ அதிகாரியே நேரில் உறுதிசெய்வார்.",
+        hi: "सामान्य पात्रता: 18–65 वर्ष आयु, न्यूनतम 45 किग्रा वजन और हीमोग्लोबिन ≥ 12.5 g/dL। /eligibility पेज पर सेल्फ-चेक करें। अंतिम पात्रता केंद्र पर चिकित्सा अधिकारी तय करते हैं।",
     },
     KnowledgeEntry {
         id: "components_shelf_life",
@@ -234,13 +290,17 @@ pub fn retrieve_knowledge(input: &str, language: LanguageCode) -> Option<(String
     for entry in KB {
         let mut score = 0usize;
         for kw in entry.keywords {
-            if kw.len() <= 3 {
-                // Short words like "hi" or "bp" must match on word boundaries so "this" doesn't trigger "hi"!
+            if kw.contains(' ') {
+                if lower.contains(*kw) {
+                    score += 16 + kw.len().min(12);
+                }
+            } else if kw.is_ascii() && kw.len() <= 4 {
+                // Short ASCII words must match on word boundaries so "care" never matches "scared" or "hi" matches "this".
                 let boundary_hit = lower
                     .split(|c: char| !c.is_alphanumeric())
                     .any(|tok| tok == *kw);
                 if boundary_hit {
-                    score += 2;
+                    score += 4;
                 }
             } else if lower.contains(*kw) {
                 score += kw.len().min(10);
@@ -261,7 +321,7 @@ pub fn retrieve_knowledge(input: &str, language: LanguageCode) -> Option<(String
     })
 }
 
-/// Tailored fallback acknowledging the user's actual topic instead of repeating one fixed wall of text.
+/// Tailored fallback acknowledging the user's actual topic cleanly without exposing internal env variable names.
 pub fn dynamic_fallback(input: &str, language: LanguageCode) -> String {
     let topic = input
         .chars()
@@ -271,13 +331,13 @@ pub fn dynamic_fallback(input: &str, language: LanguageCode) -> String {
         .to_string();
     match language {
         LanguageCode::Ta => format!(
-            "\"{topic}\" பற்றி உங்கள் கேள்வியைப் புரிந்துகொண்டேன், ஆனால் இதற்கு இன்னும் துல்லியமான AI இணைப்பு தேவை. இப்போது இரத்ததான தகுதி (டாட்டூ, காய்ச்சல், ஹீமோகுளோபின், தடுப்பூசி), இரத்த வகை/கூறுகள், FEFO காலாவதி, இருப்பு தேடல், அல்லது அவசரக் கோரிக்கை குறித்துக் கேட்கலாம்."
+            "\"{topic}\" பற்றி உங்கள் கேள்வியை இன்னும் துல்லியமாகப் பதில் அளிக்க என்னிடம் சரிபார்க்கப்பட்ட தகவல் இல்லை. இப்போது இரத்ததான தகுதி மற்றும் இடைவெளி, எங்கே/எப்போது தானம் செய்வது, டாட்டூ/காய்ச்சல்/தடுப்பூசி, ஹீமோகுளோபின், உணவு மற்றும் ஓய்வு, இரத்தக் கூறுகள்/FEFO, அருகிலுள்ள வங்கிகள் அல்லது அவசரக் கோரிக்கை குறித்துக் கேட்கலாம்."
         ),
         LanguageCode::Hi => format!(
-            "मैंने \"{topic}\" से जुड़ा आपका प्रश्न समझा, पर इसके लिए विस्तृत सामान्य उत्तर देने हेतु लाइव LLM कुंजी (GEMINI_API_KEY) अभी सेट नहीं है। अभी आप रक्तदान पात्रता (टैटू, बुखार, हीमोग्लोबिन, टीका), रक्त घटक, FEFO समाप्ति, स्टॉक जांच या अनुरोध मार्गदर्शन पूछ सकते हैं।"
+            "\"{topic}\" के बारे में मेरे पास अभी सटीक सत्यापित जानकारी उपलब्ध नहीं है। अभी आप रक्तदान पात्रता और अंतराल, कब/कहाँ रक्तदान करें, टैटू/बुखार/टीका, हीमोग्लोबिन, भोजन और आराम, रक्त घटक/FEFO, निकटतम ब्लड बैंक या आपातकालीन अनुरोध के बारे में पूछ सकते हैं।"
         ),
         LanguageCode::En => format!(
-            "I don't have a specific verified entry for \"{topic}\" yet without a live AI model key (GEMINI_API_KEY in backend/.env). Right now I can give specific answers on eligibility, hemoglobin, tattoos, fever/vaccines, diabetes/BP, before/after care, blood components & FEFO, live stock/facilities, request tracking, location privacy, or organ awareness."
+            "I don't have a verified answer for \"{topic}\" right now. Try asking about when or where to donate, eligibility criteria (age, weight, hemoglobin), tattoos/fever/vaccines/surgery, diabetes or BP, before/after care, blood components & FEFO, nearby blood banks, request tracking, location privacy, or organ donation awareness."
         ),
     }
 }

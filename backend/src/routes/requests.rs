@@ -106,7 +106,9 @@ pub async fn create_request(
     let saved = state.domain.create_blood_request(req).await?;
 
     // Notify ONLY voluntarily available donors who explicitly granted emergency alert consent.
+    let mut notified_ids = std::collections::HashSet::new();
     for donor in matching_donors {
+        notified_ids.insert(donor.user_id);
         state
             .domain
             .create_notification(NotificationRecord {
@@ -130,6 +132,49 @@ pub async fn create_request(
                 created_at: now,
             })
             .await?;
+    }
+
+    // Notify active Hospitals & Blood Banks of every new emergency request (excluding creator).
+    let req_severity = if matches!(saved.urgency, crate::models::domain::RequestUrgency::Critical) {
+        "critical"
+    } else {
+        "warning"
+    };
+    let loc_text = saved
+        .location_details
+        .as_deref()
+        .map(|l| format!(" · Ward/Location: {l}"))
+        .unwrap_or_default();
+    for acct in state.users.list_all().await? {
+        let is_facility = acct.account_status == crate::models::user::AccountStatus::Active
+            && matches!(acct.verified_role, Some(UserRole::Hospital | UserRole::BloodBank));
+        if is_facility && acct.id != user.id && notified_ids.insert(acct.id) {
+            state
+                .domain
+                .create_notification(NotificationRecord {
+                    id: Uuid::new_v4(),
+                    recipient_user_id: acct.id,
+                    category: "emergency_request".to_string(),
+                    severity: req_severity.to_string(),
+                    title: format!(
+                        "New {:?} {} request ({} unit{})",
+                        saved.urgency,
+                        saved.blood_group.as_str(),
+                        saved.units_needed,
+                        if saved.units_needed == 1 { "" } else { "s" }
+                    ),
+                    body: format!(
+                        "Requested for {}, {} ({}){}. Check Emergency Requests to coordinate stock or donors.",
+                        saved.hospital_name, saved.city, saved.component_code, loc_text
+                    ),
+                    language: acct.preferred_language,
+                    related_entity_type: Some("blood_request".to_string()),
+                    related_entity_id: Some(saved.id),
+                    read_at: None,
+                    created_at: now,
+                })
+                .await?;
+        }
     }
 
     Ok(Json(saved))
@@ -317,7 +362,8 @@ pub async fn respond_to_request(
                 severity: "info".to_string(),
                 title: "A voluntary donor accepted your request".to_string(),
                 body: format!(
-                    "A donor responded to your {} request for {}.{}",
+                    "Donor {} responded to your {} request for {}.{}",
+                    user.display_name,
                     req.blood_group.as_str(),
                     req.hospital_name,
                     if grant_loc {
@@ -333,6 +379,89 @@ pub async fn respond_to_request(
                 created_at: now,
             })
             .await?;
+
+        // Send the accepting DONOR further patient/hospital coordination details & directions.
+        let requester_label = state
+            .users
+            .find_by_id(req.requester_user_id)
+            .await?
+            .map(|u| u.display_name)
+            .unwrap_or_else(|| "Authorized Requester".to_string());
+        let destination = format!(
+            "{} {} {}",
+            req.hospital_name,
+            req.location_details.as_deref().unwrap_or(""),
+            req.city
+        )
+        .trim()
+        .replace(' ', "+");
+        let map_link = format!("https://www.google.com/maps/dir/?api=1&destination={destination}");
+        let ward_part = req
+            .location_details
+            .as_deref()
+            .map(|l| format!(" | Ward/Location: {l}"))
+            .unwrap_or_default();
+        let note_part = req
+            .notes
+            .as_deref()
+            .map(|n| format!(" | Notes: {n}"))
+            .unwrap_or_default();
+
+        state
+            .domain
+            .create_notification(NotificationRecord {
+                id: Uuid::new_v4(),
+                recipient_user_id: user.id,
+                category: "request_accepted".to_string(),
+                severity: "info".to_string(),
+                title: format!(
+                    "Accepted: {} {} at {}",
+                    req.blood_group.as_str(),
+                    req.component_code,
+                    req.hospital_name
+                ),
+                body: format!(
+                    "Thank you for volunteering! Requester: {requester_label} | Units: {} ({:?}) | Hospital: {}, {}{ward_part}{note_part} | Directions: {map_link} (Final eligibility will be checked onsite by medical staff.)",
+                    req.units_needed, req.urgency, req.hospital_name, req.city
+                ),
+                language: user.preferred_language,
+                related_entity_type: Some("blood_request".to_string()),
+                related_entity_id: Some(request_id),
+                read_at: None,
+                created_at: now,
+            })
+            .await?;
+
+        // Also alert active Hospitals & Blood Banks that a voluntary donor accepted.
+        for acct in state.users.list_all().await? {
+            let is_facility = acct.account_status == crate::models::user::AccountStatus::Active
+                && matches!(acct.verified_role, Some(UserRole::Hospital | UserRole::BloodBank));
+            if is_facility && acct.id != req.requester_user_id && acct.id != user.id {
+                state
+                    .domain
+                    .create_notification(NotificationRecord {
+                        id: Uuid::new_v4(),
+                        recipient_user_id: acct.id,
+                        category: "donor_response".to_string(),
+                        severity: "info".to_string(),
+                        title: format!(
+                            "Donor accepted {} request ({})",
+                            req.blood_group.as_str(),
+                            req.city
+                        ),
+                        body: format!(
+                            "A voluntary donor accepted the {} unit(s) {} request for {}, {}.",
+                            req.units_needed, req.blood_group.as_str(), req.hospital_name, req.city
+                        ),
+                        language: acct.preferred_language,
+                        related_entity_type: Some("blood_request".to_string()),
+                        related_entity_id: Some(request_id),
+                        read_at: None,
+                        created_at: now,
+                    })
+                    .await?;
+            }
+        }
     }
 
     Ok(Json(saved_resp))

@@ -193,6 +193,7 @@ async fn fefo_inventory_and_expiry_sweep_enforce_safety() {
 
     // Must refuse returning expired unit to available/issued stock
     let unsafe_release = app
+        .clone()
         .oneshot(
             Request::builder()
                 .method(Method::PATCH)
@@ -205,6 +206,25 @@ async fn fefo_inventory_and_expiry_sweep_enforce_safety() {
         .await
         .unwrap();
     assert_eq!(unsafe_release.status(), StatusCode::BAD_REQUEST);
+
+    // Blood bank must have received expiry_alert notifications immediately
+    let notifs = app
+        .oneshot(
+            Request::builder()
+                .method(Method::GET)
+                .uri("/api/v1/notifications")
+                .header(header::AUTHORIZATION, "Bearer bank-tok")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let n_json = read_json(notifs).await;
+    assert!(n_json
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|n| n["category"] == "expiry_alert"));
 }
 
 #[tokio::test]
@@ -327,6 +347,7 @@ async fn donor_consent_location_lifecycle_and_fulfillment_note() {
     assert_eq!(ok_fulfill.status(), StatusCode::OK);
 
     let locs = app
+        .clone()
         .oneshot(
             Request::builder()
                 .method(Method::GET)
@@ -338,6 +359,46 @@ async fn donor_consent_location_lifecycle_and_fulfillment_note() {
         .await
         .unwrap();
     assert_eq!(read_json(locs).await.as_array().unwrap().len(), 0);
+
+    // Donor must have received a coordination notification with hospital location & directions link
+    let donor_notifs = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::GET)
+                .uri("/api/v1/notifications")
+                .header(header::AUTHORIZATION, "Bearer donor-tok")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let d_json = read_json(donor_notifs).await;
+    let d_arr = d_json.as_array().unwrap();
+    assert!(d_arr.iter().any(|n| {
+        n["category"] == "request_accepted"
+            && n["body"].as_str().unwrap_or("").contains("Govt General Hospital")
+            && n["body"].as_str().unwrap_or("").contains("google.com/maps/dir")
+    }));
+
+    // Active blood bank must have received emergency request alert
+    let bank_notifs = app
+        .oneshot(
+            Request::builder()
+                .method(Method::GET)
+                .uri("/api/v1/notifications")
+                .header(header::AUTHORIZATION, "Bearer bank-tok")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let b_json = read_json(bank_notifs).await;
+    assert!(b_json
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|n| n["category"] == "emergency_request"));
 }
 
 #[tokio::test]

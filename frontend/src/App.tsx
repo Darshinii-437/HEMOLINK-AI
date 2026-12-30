@@ -109,7 +109,7 @@ export function AppRoutes() {
       <Route
         path="/eligibility"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute allowedRoles={["donor", "patient", "admin"]}>
             <EligibilityCheckerPage />
           </ProtectedRoute>
         }
@@ -157,7 +157,7 @@ export function AppRoutes() {
       <Route
         path="/education"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute allowedRoles={["donor", "patient", "admin"]}>
             <EducationPage />
           </ProtectedRoute>
         }
@@ -165,7 +165,7 @@ export function AppRoutes() {
       <Route
         path="/organ-donation"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute allowedRoles={["donor", "patient", "admin"]}>
             <OrganDonationPage />
           </ProtectedRoute>
         }

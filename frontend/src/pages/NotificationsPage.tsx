@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Bell, Check } from "lucide-react";
+import { Bell, Check, ExternalLink, RefreshCw } from "lucide-react";
 import { ErrorBanner } from "../components/common/ErrorBanner";
 import { StatusBadge } from "../components/common/StatusBadge";
 import { AppLayout } from "../components/layout/AppLayout";
@@ -26,6 +26,10 @@ export function NotificationsPage() {
 
   useEffect(() => {
     void load();
+    const timer = window.setInterval(() => {
+      void load();
+    }, 15000);
+    return () => window.clearInterval(timer);
   }, [load]);
 
   const handleMarkRead = async (id: string) => {
@@ -46,7 +50,13 @@ export function NotificationsPage() {
             Emergency alerts, donor responses, expiry alerts, and verification updates.
           </p>
         </div>
-        <Bell size={22} color="var(--color-mint)" aria-hidden="true" />
+        <div style={{ display: "flex", gap: "0.6rem", alignItems: "center" }}>
+          <button type="button" className="btn-secondary btn-sm" onClick={() => void load()}>
+            <RefreshCw size={14} aria-hidden="true" />
+            {t("refresh")}
+          </button>
+          <Bell size={22} color="var(--color-mint)" aria-hidden="true" />
+        </div>
       </div>
 
       {error && <ErrorBanner message={error} onDismiss={() => setError(null)} />}
@@ -58,33 +68,46 @@ export function NotificationsPage() {
           </div>
         ) : (
           <div className="card-stack">
-            {items.map((n) => (
-              <article key={n.id} className="info-card">
-                <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "0.5rem" }}>
-                  <strong>{n.title}</strong>
-                  <div style={{ display: "flex", gap: "0.4rem", alignItems: "center" }}>
-                    <StatusBadge
-                      tone={n.severity === "critical" ? "red" : n.severity === "warning" ? "amber" : "teal"}
-                      label={n.category.replace(/_/g, " ")}
-                    />
-                    {!n.readAt && (
-                      <button
-                        type="button"
-                        className="btn-secondary btn-sm"
-                        onClick={() => void handleMarkRead(n.id)}
-                      >
-                        <Check size={13} aria-hidden="true" />
-                        Mark Read
-                      </button>
-                    )}
+            {items.map((n) => {
+              const mapMatch = n.body.match(/https:\/\/www\.google\.com\/maps\/dir\/[^\s)]+/);
+              return (
+                <article key={n.id} className="info-card">
+                  <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "0.5rem" }}>
+                    <strong>{n.title}</strong>
+                    <div style={{ display: "flex", gap: "0.4rem", alignItems: "center", flexWrap: "wrap" }}>
+                      <StatusBadge
+                        tone={n.severity === "critical" ? "red" : n.severity === "warning" ? "amber" : "teal"}
+                        label={n.category.replace(/_/g, " ")}
+                      />
+                      {!n.readAt && (
+                        <button
+                          type="button"
+                          className="btn-secondary btn-sm"
+                          onClick={() => void handleMarkRead(n.id)}
+                        >
+                          <Check size={13} aria-hidden="true" />
+                          Mark Read
+                        </button>
+                      )}
+                    </div>
                   </div>
-                </div>
-                <p style={{ fontSize: "0.87rem", color: "var(--color-text-secondary)" }}>{n.body}</p>
-                <span style={{ fontSize: "0.73rem", color: "var(--color-text-muted)" }}>
-                  {new Date(n.createdAt).toLocaleString()} {n.readAt ? "· Read" : "· Unread"}
-                </span>
-              </article>
-            ))}
+                  <p style={{ fontSize: "0.87rem", color: "var(--color-text-secondary)", wordBreak: "break-word" }}>
+                    {n.body}
+                  </p>
+                  {mapMatch && (
+                    <div>
+                      <a href={mapMatch[0]} target="_blank" rel="noreferrer" className="btn-primary btn-sm">
+                        <ExternalLink size={13} aria-hidden="true" />
+                        Navigate to Hospital
+                      </a>
+                    </div>
+                  )}
+                  <span style={{ fontSize: "0.73rem", color: "var(--color-text-muted)" }}>
+                    {new Date(n.createdAt).toLocaleString()} {n.readAt ? "· Read" : "· Unread"}
+                  </span>
+                </article>
+              );
+            })}
           </div>
         )}
       </section>

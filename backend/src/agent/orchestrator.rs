@@ -7,7 +7,7 @@ use crate::models::domain::{
     AgentCapability, AgentToolLog, AgentTurn, AssistantConfirmRequest, AssistantMessageRequest,
     AssistantResponse,
 };
-use crate::models::user::{LanguageCode, UserRecord, UserRole};
+use crate::models::user::{UserRecord, UserRole};
 use crate::state::AppState;
 
 const MAX_RECENT_TURNS: usize = 16;
@@ -140,17 +140,27 @@ pub async fn process_message(
         .list_blood_units(None, None, None)
         .await
         .unwrap_or_default();
-    let avail_units = units
-        .iter()
-        .filter(|u| u.status == crate::models::domain::UnitStatus::Available)
-        .count();
+    let mut group_counts = std::collections::BTreeMap::<&str, usize>::new();
+    for u in units.iter().filter(|u| u.status == crate::models::domain::UnitStatus::Available) {
+        *group_counts.entry(u.blood_group.as_str()).or_insert(0) += 1;
+    }
+    let avail_units: usize = group_counts.values().sum();
+    let group_breakdown = if group_counts.is_empty() {
+        "none".to_string()
+    } else {
+        group_counts
+            .iter()
+            .map(|(g, c)| format!("{g}:{c}"))
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
     let active_reqs = state
         .domain
         .list_blood_requests()
         .await
         .unwrap_or_default()
         .len();
-    let verified_facilities = state
+    let facility_list: Vec<String> = state
         .users
         .list_all()
         .await
@@ -163,9 +173,16 @@ pub async fn process_message(
                     Some(crate::models::user::UserRole::Hospital | crate::models::user::UserRole::BloodBank)
                 )
         })
-        .count();
+        .filter_map(|u| u.organization.map(|o| format!("{} ({})", o.organization_name, o.city)))
+        .collect();
+    let verified_facilities = facility_list.len();
+    let facility_names = if facility_list.is_empty() {
+        "none".to_string()
+    } else {
+        facility_list.join("; ")
+    };
     let live_snapshot = format!(
-        "available_blood_units={avail_units}, total_requests={active_reqs}, active_facilities={verified_facilities}"
+        "available_blood_units={avail_units} [{group_breakdown}], total_requests={active_reqs}, active_facilities={verified_facilities} [{facility_names}]"
     );
 
     let role_label = match user.verified_role {
@@ -273,7 +290,7 @@ fn detect_language(input: &str, fallback: crate::models::user::LanguageCode) -> 
     let tanglish_hits = [
         "vanakkam", "iratham", "venum", "irukka", "epadi", "epdi", "enga", "kedaikum",
         "thevai", "udavi", "sollu", "sollunga", "iruku", "pananum", "enna", "thaanam",
-        "maruthuvamanai", "ratham",
+        "maruthuvamanai", "ratham", "eppo", "eppodhu", "panalam", "pannalam",
     ]
     .iter()
     .filter(|w| lower.contains(*w))
@@ -285,6 +302,7 @@ fn detect_language(input: &str, fallback: crate::models::user::LanguageCode) -> 
     let hinglish_hits = [
         "namaste", "rakta", "khoon", "chahiye", "kahan", "kaise", "madad", "batao",
         "mil jayega", "hai kya", "karna", "aspatal", "kripya", "aage kya", "kya hai",
+        "kab donate", "kab de", "kar sakte",
     ]
     .iter()
     .filter(|w| lower.contains(*w))

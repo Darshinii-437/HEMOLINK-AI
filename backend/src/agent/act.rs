@@ -29,25 +29,52 @@ pub async fn try_handle_act(
     let lower = input.to_ascii_lowercase();
     let now = Utc::now();
 
-    // 1. Read-only: Search verified blood inventory (EN / TA / Tanglish / HI / Hinglish)
-    if (lower.contains("available")
-        || lower.contains("inventory")
-        || lower.contains("stock")
+    let is_educational_question = lower.starts_with("what is ")
+        || lower.starts_with("what are ")
+        || lower.starts_with("what happens ")
+        || lower.starts_with("explain ")
+        || lower.starts_with("why ")
+        || lower.starts_with("how do ")
+        || lower.starts_with("how does ")
+        || lower.starts_with("tell me about ")
+        || lower.starts_with("difference between ")
+        || lower.contains("are blood banks safe")
+        || lower.contains("how to update inventory");
+    let group_hint = detect_blood_group(input);
+
+    // 1. Read-only: Search verified blood inventory (strictly action/availability intent, not general questions!)
+    let wants_stock_check = ((group_hint.is_some()
+        && (lower.contains("available")
+            || lower.contains("availability")
+            || lower.contains("stock")
+            || lower.contains("have")
+            || lower.contains("find")
+            || lower.contains("irukka")
+            || lower.contains("iruku")
+            || lower.contains("kedaikum")
+            || lower.contains("venum")
+            || lower.contains("chahiye")
+            || lower.contains("hai kya")
+            || lower.contains("உள்ளதா")
+            || lower.contains("இருப்பு")
+            || lower.contains("उपलब्ध")
+            || lower.contains("भंडार")))
+        || lower.contains("check stock")
+        || lower.contains("blood stock")
+        || lower.contains("live stock")
+        || lower.contains("check inventory")
+        || lower.contains("check availability")
+        || lower.contains("is blood available")
         || lower.contains("find blood")
-        || lower.contains("irukka")
-        || lower.contains("iruku")
-        || lower.contains("kedaikum")
-        || lower.contains("venum")
-        || lower.contains("chahiye")
-        || lower.contains("hai kya")
-        || lower.contains("உள்ளதா")
-        || lower.contains("இருப்பு")
-        || lower.contains("उपलब्ध")
-        || lower.contains("भंडार"))
+        || lower.contains("units available")
+        || lower.contains("இரத்த இருப்பு")
+        || lower.contains("ब्लड स्टॉक"))
+        && !is_educational_question
         && !lower.contains("notify")
-        && !lower.contains("create request")
-    {
-        let group = detect_blood_group(input);
+        && !lower.contains("create request");
+
+    if wants_stock_check {
+        let group = group_hint;
         let units = state
             .domain
             .list_blood_units(None, group, None)
@@ -104,20 +131,33 @@ pub async fn try_handle_act(
         }));
     }
 
-    // 2. Read-only: Search verified facilities (EN / TA / Tanglish / HI / Hinglish)
-    if lower.contains("nearby")
-        || lower.contains("blood bank")
-        || lower.contains("hospital")
-        || lower.contains("enga")
+    // 2. Read-only: Search verified facilities (strictly lookup intent, never hijacking educational questions!)
+    let wants_facility_lookup = (lower.contains("nearby")
+        || lower.contains("nearest")
+        || lower.contains("find blood bank")
+        || lower.contains("find hospital")
+        || lower.contains("list blood bank")
+        || lower.contains("list hospital")
+        || lower.contains("show blood bank")
+        || lower.contains("show hospital")
+        || lower.contains("blood bank near")
+        || lower.contains("hospital near")
+        || lower.contains("where is")
+        || lower.contains("verified facilities")
+        || lower.contains("registered blood bank")
+        || lower.contains("registered hospital")
+        || lower.contains("enga iruku")
+        || lower.contains("enga irukka")
         || lower.contains("maruthuvamanai")
         || lower.contains("aspatal")
-        || lower.contains("kahan")
+        || lower.contains("kahan hai")
         || lower.contains("அருகில்")
-        || lower.contains("மருத்துவமனை")
-        || lower.contains("இரத்த வங்கி")
-        || lower.contains("अस्पताल")
-        || lower.contains("ब्लड बैंक")
-    {
+        || lower.contains("அருகிலுள்ள")
+        || lower.contains("नजदीकी")
+        || lower.contains("निकटतम"))
+        && !is_educational_question;
+
+    if wants_facility_lookup {
         let all_users = state.users.list_all().await?;
         let facilities: Vec<_> = all_users
             .into_iter()
@@ -170,7 +210,15 @@ pub async fn try_handle_act(
     }
 
     // 3. Read-only: Request status summary
-    if lower.contains("request status") || lower.contains("my requests") || lower.contains("track request") {
+    if lower.contains("request status")
+        || lower.contains("my requests")
+        || lower.contains("my blood request")
+        || lower.contains("track request")
+        || lower.contains("track my request")
+        || lower.contains("status of my request")
+        || lower.contains("en request")
+        || lower.contains("mera request")
+    {
         let reqs = state.domain.list_blood_requests().await?;
         let mine: Vec<_> = reqs
             .into_iter()
@@ -255,7 +303,11 @@ pub async fn try_handle_act(
 
         let Some(group) = detect_blood_group(input) else {
             return Ok(Some(ActOutcome {
-                reply: "Please specify which blood group (for example, O+ or B-) you want to notify consented available donors for.".to_string(),
+                reply: match language {
+                    LanguageCode::Ta => "கொடையாளர்களுக்கு அறிவிப்பு அனுப்ப எந்த இரத்த வகை (உதாரணம்: O+ அல்லது B-) தேவை என்பதைக் குறிப்பிடவும்.".to_string(),
+                    LanguageCode::Hi => "रक्तदाताओं को अधिसूचित करने के लिए कृपया रक्त समूह (जैसे O+ या B-) बताएं।".to_string(),
+                    LanguageCode::En => "Please specify which blood group (for example, O+ or B-) you want to notify consented available donors for.".to_string(),
+                },
                 pending_action: None,
                 data: None,
             }));
@@ -309,7 +361,11 @@ pub async fn try_handle_act(
     if lower.contains("create request") || lower.contains("need blood") {
         let Some(group) = detect_blood_group(input) else {
             return Ok(Some(ActOutcome {
-                reply: "To draft a blood request, please mention the required blood group (e.g., \"Create request for O+ blood\").".to_string(),
+                reply: match language {
+                    LanguageCode::Ta => "இரத்தக் கோரிக்கை உருவாக்க இரத்த வகையைக் குறிப்பிடவும் (உதாரணம்: \"Create request for O+ blood\").".to_string(),
+                    LanguageCode::Hi => "रक्त अनुरोध बनाने के लिए कृपया रक्त समूह लिखें (जैसे \"Create request for O+ blood\")।".to_string(),
+                    LanguageCode::En => "To draft a blood request, please mention the required blood group (e.g., \"Create request for O+ blood\").".to_string(),
+                },
                 pending_action: None,
                 data: None,
             }));
@@ -400,7 +456,11 @@ pub async fn execute_pending_action(
                 occurred_at: now,
             })
             .await?;
-        return Ok("Action cancelled. No changes were executed on the backend.".to_string());
+        return Ok(match session.language {
+            LanguageCode::Ta => "செயல் ரத்து செய்யப்பட்டது. எந்த மாற்றமும் செய்யப்படவில்லை.".to_string(),
+            LanguageCode::Hi => "कार्रवाई रद्द की गई। बैकएंड में कोई बदलाव नहीं किया गया।".to_string(),
+            LanguageCode::En => "Action cancelled. No changes were executed on the backend.".to_string(),
+        });
     }
 
     match pending.tool_name.as_str() {

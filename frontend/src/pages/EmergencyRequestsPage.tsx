@@ -8,6 +8,7 @@ import { useAuth } from "../context/AuthContext";
 import { useI18n } from "../i18n/I18nContext";
 import {
   createBloodRequest,
+  getMyDonorHistory,
   getMyDonorProfile,
   listBloodRequests,
   listRequestLocations,
@@ -45,6 +46,7 @@ export function EmergencyRequestsPage() {
 
   const [requests, setRequests] = useState<BloodRequest[]>([]);
   const [donorProfile, setDonorProfile] = useState<DonorProfile | null | undefined>(undefined);
+  const [acceptedReqIds, setAcceptedReqIds] = useState<Set<string>>(new Set());
   const [locationsByReq, setLocationsByReq] = useState<Record<string, LocationPermission[]>>({});
   const [bloodGroup, setBloodGroup] = useState<BloodGroup>("O+");
   const [componentCode, setComponentCode] = useState("prbc");
@@ -62,12 +64,14 @@ export function EmergencyRequestsPage() {
 
   const load = useCallback(async () => {
     try {
-      const [list, dp] = await Promise.all([
+      const [list, dp, hist] = await Promise.all([
         listBloodRequests(getToken),
         role === "donor" ? getMyDonorProfile(getToken).catch(() => null) : Promise.resolve(null),
+        role === "donor" ? getMyDonorHistory(getToken).catch(() => []) : Promise.resolve([]),
       ]);
       setRequests(list);
       setDonorProfile(dp);
+      setAcceptedReqIds(new Set(hist.filter((h) => h.decision === "accepted").map((h) => h.requestId)));
       const locMap: Record<string, LocationPermission[]> = {};
       await Promise.all(
         list.map(async (r) => {
@@ -156,7 +160,10 @@ export function EmergencyRequestsPage() {
       });
       setFeedback({
         type: "info",
-        text: `Voluntary response recorded (${decision}).`,
+        text:
+          decision === "accepted"
+            ? "Accepted! Patient/hospital location and directions are now shown on this card and saved in Notifications."
+            : "Voluntary response recorded (declined).",
       });
       await load();
     } catch (err) {
@@ -446,6 +453,49 @@ export function EmergencyRequestsPage() {
                           )}
                         </div>
                       ))}
+                    </div>
+                  )}
+
+                  {role === "donor" && acceptedReqIds.has(r.id) && (
+                    <div
+                      style={{
+                        padding: "0.75rem 0.9rem",
+                        borderRadius: "var(--radius-sm)",
+                        background: "rgba(7, 59, 50, 0.48)",
+                        border: "1px solid rgba(66, 214, 176, 0.35)",
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: "0.4rem",
+                      }}
+                    >
+                      <strong style={{ color: "var(--color-mint)", fontSize: "0.86rem" }}>
+                        Accepted — Coordination &amp; Hospital Details
+                      </strong>
+                      <p style={{ fontSize: "0.82rem" }}>
+                        Hospital: <strong>{r.hospitalName}</strong>, {r.city}
+                        {r.locationDetails ? ` · Ward/Location: ${r.locationDetails}` : ""}
+                      </p>
+                      {r.notes && (
+                        <p style={{ fontSize: "0.8rem", color: "var(--color-text-secondary)" }}>
+                          Notes: {r.notes}
+                        </p>
+                      )}
+                      <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", alignItems: "center" }}>
+                        <a
+                          href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
+                            `${r.hospitalName} ${r.locationDetails ?? ""} ${r.city}`
+                          )}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="btn-primary btn-sm"
+                        >
+                          <ExternalLink size={13} aria-hidden="true" />
+                          Navigate to Hospital
+                        </a>
+                        <Link to="/notifications" className="btn-secondary btn-sm">
+                          View Notification
+                        </Link>
+                      </div>
                     </div>
                   )}
 

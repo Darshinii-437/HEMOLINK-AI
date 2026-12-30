@@ -44,24 +44,30 @@ export function AppLayout({ children }: AppLayoutProps) {
 
   useEffect(() => {
     let active = true;
-    listNotifications(getToken)
-      .then((items) => {
-        if (active) {
-          setUnreadCount(items.filter((n) => !n.readAt).length);
-        }
-      })
-      .catch(() => {
-        // Non-blocking badge fetch
-      });
+    const fetchUnread = () => {
+      listNotifications(getToken)
+        .then((items) => {
+          if (active) {
+            setUnreadCount(items.filter((n) => !n.readAt).length);
+          }
+        })
+        .catch(() => {
+          // Non-blocking badge fetch
+        });
+    };
+    fetchUnread();
+    const timer = window.setInterval(fetchUnread, 15000);
     return () => {
       active = false;
+      window.clearInterval(timer);
     };
   }, [getToken, location.pathname]);
 
+  const isOrgPortal = role === "hospital" || role === "blood_bank";
   const navItems = [
     { to: `/dashboard/${role}`, label: t("navOverview"), icon: LayoutDashboard, show: true },
     { to: "/donor", label: t("navDonor"), icon: HeartHandshake, show: role === "donor" },
-    { to: "/eligibility", label: t("navEligibility"), icon: ClipboardCheck, show: true },
+    { to: "/eligibility", label: t("navEligibility"), icon: ClipboardCheck, show: !isOrgPortal },
     { to: "/requests", label: t("navRequests"), icon: Activity, show: true },
     {
       to: "/inventory",
@@ -77,8 +83,8 @@ export function AppLayout({ children }: AppLayoutProps) {
     },
     { to: "/facilities", label: t("navFacilities"), icon: MapPin, show: true },
     { to: "/notifications", label: t("navNotifications"), icon: Bell, show: true, badge: unreadCount },
-    { to: "/education", label: t("navEducation"), icon: BookOpen, show: true },
-    { to: "/organ-donation", label: t("navOrgan"), icon: Sprout, show: true },
+    { to: "/education", label: t("navEducation"), icon: BookOpen, show: !isOrgPortal },
+    { to: "/organ-donation", label: t("navOrgan"), icon: Sprout, show: !isOrgPortal },
     { to: "/admin", label: t("navAdmin"), icon: ShieldCheck, show: role === "admin" },
   ].filter((item) => item.show);
 

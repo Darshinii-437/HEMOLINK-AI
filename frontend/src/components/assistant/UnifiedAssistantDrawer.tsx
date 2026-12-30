@@ -141,6 +141,32 @@ export function UnifiedAssistantDrawer({
   const [voiceWarning, setVoiceWarning] = useState<string | null>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const committedTextRef = useRef("");
+  const finalTranscriptRef = useRef("");
+  const silenceTimerRef = useRef<number | null>(null);
+  const voicesRef = useRef<SpeechSynthesisVoice[]>([]);
+
+  const clearSilenceTimer = useCallback(() => {
+    if (silenceTimerRef.current !== null) {
+      window.clearTimeout(silenceTimerRef.current);
+      silenceTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    const syncVoices = () => {
+      voicesRef.current = window.speechSynthesis.getVoices?.() ?? [];
+    };
+    syncVoices();
+    const synth = window.speechSynthesis as SpeechSynthesis;
+    if ("onvoiceschanged" in synth) {
+      synth.addEventListener?.("voiceschanged", syncVoices);
+      return () => {
+        synth.removeEventListener?.("voiceschanged", syncVoices);
+      };
+    }
+    return undefined;
+  }, []);
 
   const activeSpeechCode = voiceLang === "auto" ? speechLang : voiceLang;
   const rolePrompts = useMemo(() => ROLE_PROMPTS[userRole] ?? ROLE_PROMPTS.donor, [userRole]);
@@ -164,14 +190,38 @@ export function UnifiedAssistantDrawer({
       }
       try {
         window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(stripForSpeech(text));
+        window.speechSynthesis.resume?.();
+        const cleaned = stripForSpeech(text);
+        if (!cleaned) return;
         const targetCode = replyLang ? appLangToSpeechCode(replyLang) : activeSpeechCode;
+        const availableVoices =
+          voicesRef.current.length > 0
+            ? voicesRef.current
+            : (window.speechSynthesis.getVoices?.() ?? []);
+        const base = targetCode.toLowerCase().split("-")[0];
+        const voice =
+          availableVoices.find((v) => v.lang.toLowerCase() === targetCode.toLowerCase()) ??
+          availableVoices.find((v) => v.lang.toLowerCase().startsWith(base)) ??
+          pickBestVoice(targetCode);
+
+        // Warn honestly if TA/HI voice pack is missing in the OS/browser (don't read Tamil script in English gibberish!)
+        if ((base === "ta" || base === "hi") && availableVoices.length > 0 && !voice) {
+          setVoiceWarning(
+            base === "ta"
+              ? "No Tamil voice is installed in this browser/OS — read the reply text above."
+              : "No Hindi voice is installed in this browser/OS — read the reply text above."
+          );
+          if (!force) return;
+        } else {
+          setVoiceWarning(null);
+        }
+
+        const utter = new SpeechSynthesisUtterance(cleaned);
         utter.lang = targetCode;
-        const voice = pickBestVoice(targetCode);
         if (voice) {
           utter.voice = voice;
         }
-        utter.rate = 0.98;
+        utter.rate = 0.96;
         utter.onstart = () => {
           setIsSpeaking(true);
           setSpeakingMsgId(msgId ?? null);
@@ -198,6 +248,7 @@ export function UnifiedAssistantDrawer({
   useEffect(() => {
     if (!open) {
       stopSpeaking();
+      clearSilenceTimer();
       if (recognitionRef.current) {
         try {
           recognitionRef.current.stop();
@@ -219,9 +270,15 @@ export function UnifiedAssistantDrawer({
     return () => {
       window.removeEventListener("keydown", handleKey);
     };
-  }, [open, onClose, stopSpeaking]);
+  }, [open, onClose, stopSpeaking, clearSilenceTimer]);
 
-  useEffect(() => () => stopSpeaking(), [stopSpeaking]);
+  useEffect(
+    () => () => {
+      stopSpeaking();
+      clearSilenceTimer();
+    },
+    [stopSpeaking, clearSilenceTimer]
+  );
 
   if (!open) return null;
 
@@ -324,8 +381,13 @@ export function UnifiedAssistantDrawer({
 
   const toggleVoiceInput = () => {
     stopSpeaking();
+    clearSilenceTimer();
     if (listening && recognitionRef.current) {
-      recognitionRef.current.stop();
+      try {
+        recognitionRef.current.stop();
+      } catch {
+        // ignore
+      }
       setListening(false);
       setLiveTranscript("");
       return;
@@ -343,47 +405,67 @@ export function UnifiedAssistantDrawer({
 
     setVoiceWarning(null);
     committedTextRef.current = input.trim();
+    finalTranscriptRef.current = "";
 
     try {
       const rec = new SpeechCtor();
       rec.lang = activeSpeechCode;
-      rec.continuous = false;
-      // Stream interim words immediately so typing feels instant!
+      // Continuous listening + 2.8s silence auto-stop so pauses NEVER cut off half your sentence!
+      rec.continuous = true;
       rec.interimResults = true;
       rec.maxAlternatives = 1;
 
       rec.onresult = (event) => {
-        let finalText = "";
+        clearSilenceTimer();
         let interimText = "";
-        for (let i = 0; i < event.results.length; i++) {
+        const startIdx = typeof event.resultIndex === "number" ? event.resultIndex : 0;
+        let newlyFinal = "";
+        for (let i = startIdx; i < event.results.length; i++) {
           const item = event.results[i];
-          const chunk = item?.[0]?.transcript ?? "";
+          const chunk = (item?.[0]?.transcript ?? "").trim();
+          if (!chunk) continue;
           if (item?.isFinal) {
-            finalText += chunk;
+            newlyFinal = [newlyFinal, chunk].filter(Boolean).join(" ");
           } else {
-            interimText += chunk;
+            interimText = [interimText, chunk].filter(Boolean).join(" ");
           }
         }
-        const combined = [committedTextRef.current, finalText.trim(), interimText.trim()]
+        if (newlyFinal) {
+          finalTranscriptRef.current = [finalTranscriptRef.current, newlyFinal]
+            .filter(Boolean)
+            .join(" ");
+        }
+        const combined = [committedTextRef.current, finalTranscriptRef.current, interimText]
           .filter(Boolean)
           .join(" ");
         setInput(combined);
-        setLiveTranscript(interimText.trim());
+        setLiveTranscript(interimText);
+
+        // Automatically stop after 2.8s of silence once user has finished speaking
+        silenceTimerRef.current = window.setTimeout(() => {
+          try {
+            rec.stop();
+          } catch {
+            // ignore
+          }
+        }, 2800);
       };
 
       rec.onerror = (ev) => {
+        clearSilenceTimer();
         setListening(false);
         setLiveTranscript("");
         if (ev?.error === "not-allowed") {
           setVoiceWarning("Microphone access denied. Allow mic permission in the browser address bar.");
         } else if (ev?.error === "no-speech") {
           setVoiceWarning("No speech detected. Select your speaking language below and try again.");
-        } else {
+        } else if (ev?.error !== "aborted") {
           setVoiceWarning(t("voiceUnsupported"));
         }
       };
 
       rec.onend = () => {
+        clearSilenceTimer();
         setListening(false);
         setLiveTranscript("");
       };
@@ -392,6 +474,7 @@ export function UnifiedAssistantDrawer({
       rec.start();
       setListening(true);
     } catch {
+      clearSilenceTimer();
       setListening(false);
       setLiveTranscript("");
       setVoiceWarning(t("voiceUnsupported"));
