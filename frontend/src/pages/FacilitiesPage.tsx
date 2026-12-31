@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Crosshair, ExternalLink, MapPin, Search } from "lucide-react";
+import { Crosshair, ExternalLink, MapPin, PhoneCall, Search } from "lucide-react";
+import { EmergencyHelplineStrip } from "../components/common/EmergencyHelplineStrip";
 import { ErrorBanner } from "../components/common/ErrorBanner";
 import { StatusBadge } from "../components/common/StatusBadge";
 import { AppLayout } from "../components/layout/AppLayout";
@@ -286,6 +287,16 @@ export function FacilitiesPage() {
                       <p style={{ fontSize: "0.82rem" }}>Phone: <span className="mono">{p.phone}</span></p>
                     )}
                     <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginTop: "0.25rem" }}>
+                      {p.phone && (
+                        <a
+                          href={`tel:${p.phone.replace(/[^+\d]/g, "")}`}
+                          className="btn-secondary btn-sm"
+                          style={{ borderColor: "rgba(66, 214, 176, 0.45)", color: "var(--color-mint)" }}
+                        >
+                          <PhoneCall size={13} aria-hidden="true" />
+                          Call
+                        </a>
+                      )}
                       <button
                         type="button"
                         className="btn-secondary btn-sm"
@@ -366,7 +377,16 @@ export function FacilitiesPage() {
                   Available units: <strong>{f.availableUnitsTotal}</strong>
                   {f.contactPhone ? ` · Contact: ${f.contactPhone}` : ""}
                 </p>
-                <div>
+                <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+                  {f.contactPhone && (
+                    <a
+                      href={`tel:${f.contactPhone.replace(/[^+\d]/g, "")}`}
+                      className="btn-primary btn-sm"
+                    >
+                      <PhoneCall size={14} aria-hidden="true" />
+                      Call
+                    </a>
+                  )}
                   <a href={navUrl} target="_blank" rel="noreferrer" className="btn-secondary btn-sm">
                     <ExternalLink size={14} aria-hidden="true" />
                     {t("navigateBtn")}
@@ -377,6 +397,8 @@ export function FacilitiesPage() {
           })}
         </div>
       )}
+
+      <EmergencyHelplineStrip />
     </AppLayout>
   );
 }

@@ -7,6 +7,7 @@ import {
   Bot,
   ClipboardCheck,
   Clock,
+  Contrast,
   Droplets,
   HeartHandshake,
   LayoutDashboard,
@@ -14,7 +15,12 @@ import {
   MapPin,
   ShieldCheck,
   Sprout,
+  Square,
+  Volume2,
+  Wifi,
+  WifiOff,
 } from "lucide-react";
+import { useAccessibility } from "../../context/AccessibilityContext";
 import { useAuth } from "../../context/AuthContext";
 import { LANGUAGE_OPTIONS, useI18n } from "../../i18n/I18nContext";
 import { listNotifications } from "../../services/platformApi";
@@ -29,7 +35,19 @@ interface AppLayoutProps {
 
 export function AppLayout({ children }: AppLayoutProps) {
   const { profile, signOut, getToken } = useAuth();
-  const { language, setLanguage, t } = useI18n();
+  const { language, setLanguage, t, speechLang } = useI18n();
+  const {
+    fontScale,
+    cycleFontScale,
+    highContrast,
+    toggleHighContrast,
+    lowDataMode,
+    toggleLowDataMode,
+    isOnline,
+    readingPage,
+    readPageAloud,
+    stopReadingPage,
+  } = useAccessibility();
   const location = useLocation();
   const [aiOpen, setAiOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -90,6 +108,10 @@ export function AppLayout({ children }: AppLayoutProps) {
 
   return (
     <div className="page-shell">
+      <a href="#main-content" className="skip-link">
+        Skip to main content
+      </a>
+
       <header className="top-nav">
         <HemoLinkLogo size={32} subtitle={ROLE_LABELS[role]} />
         <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
@@ -138,6 +160,76 @@ export function AppLayout({ children }: AppLayoutProps) {
         </div>
       </header>
 
+      <div className="a11y-toolbar" role="region" aria-label="Accessibility and display controls">
+        <div className="a11y-group">
+          <button
+            type="button"
+            className="a11y-chip"
+            onClick={() => cycleFontScale("down")}
+            disabled={fontScale === "normal"}
+            aria-label="Decrease text size"
+          >
+            A−
+          </button>
+          <button
+            type="button"
+            className="a11y-chip"
+            onClick={() => cycleFontScale("reset")}
+            aria-label="Reset text size"
+          >
+            A
+          </button>
+          <button
+            type="button"
+            className="a11y-chip"
+            onClick={() => cycleFontScale("up")}
+            disabled={fontScale === "xlarge"}
+            aria-label="Increase text size"
+          >
+            A+
+          </button>
+        </div>
+
+        <div className="a11y-group">
+          <button
+            type="button"
+            className={`a11y-chip ${highContrast ? "a11y-chip--active" : ""}`}
+            aria-pressed={highContrast}
+            onClick={toggleHighContrast}
+          >
+            <Contrast size={13} aria-hidden="true" />
+            <span>High Contrast</span>
+          </button>
+          <button
+            type="button"
+            className={`a11y-chip ${lowDataMode ? "a11y-chip--active" : ""}`}
+            aria-pressed={lowDataMode}
+            onClick={toggleLowDataMode}
+          >
+            <Wifi size={13} aria-hidden="true" />
+            <span>Low-Data Mode</span>
+          </button>
+          <button
+            type="button"
+            className={`a11y-chip ${readingPage ? "a11y-chip--active" : ""}`}
+            onClick={() => (readingPage ? stopReadingPage() : readPageAloud(speechLang))}
+            aria-label={readingPage ? "Stop reading page aloud" : "Read page aloud"}
+          >
+            {readingPage ? <Square size={11} fill="currentColor" aria-hidden="true" /> : <Volume2 size={13} aria-hidden="true" />}
+            <span>{readingPage ? "Stop Audio" : "Read Page"}</span>
+          </button>
+        </div>
+      </div>
+
+      {!isOnline && (
+        <div className="banner banner--warning" role="alert" style={{ margin: "0.75rem 1.25rem 0" }}>
+          <WifiOff size={16} aria-hidden="true" />
+          <span>
+            You are offline. Static guides (Blood Group Compatibility, Donation Education, Eligibility Self-Check, Organ Awareness, and Emergency Helplines) remain available.
+          </span>
+        </div>
+      )}
+
       <div className="dashboard-layout">
         <aside className="sidebar" aria-label="Primary Navigation">
           <nav className="sidebar-nav">
@@ -148,6 +240,7 @@ export function AppLayout({ children }: AppLayoutProps) {
                 <Link
                   key={item.to}
                   to={item.to}
+                  aria-current={isActive ? "page" : undefined}
                   className={`sidebar-link ${isActive ? "sidebar-link--active" : ""}`}
                 >
                   <span style={{ display: "flex", alignItems: "center", gap: "0.55rem" }}>
@@ -177,7 +270,9 @@ export function AppLayout({ children }: AppLayoutProps) {
           </div>
         </aside>
 
-        <main className="dashboard-content">{children}</main>
+        <main id="main-content" tabIndex={-1} className="dashboard-content">
+          {children}
+        </main>
       </div>
 
       <button

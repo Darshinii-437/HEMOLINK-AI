@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { useAccessibility } from "../../context/AccessibilityContext";
 
 interface Particle {
   x: number;
@@ -26,8 +27,10 @@ const PALETTE = [
  */
 export function GravityAmbientBackground() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const { highContrast, lowDataMode } = useAccessibility();
 
   useEffect(() => {
+    if (highContrast || lowDataMode) return undefined;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
@@ -195,7 +198,11 @@ export function GravityAmbientBackground() {
       window.removeEventListener("pointermove", handlePointerMove);
       window.removeEventListener("pointerleave", handlePointerLeave);
     };
-  }, []);
+  }, [highContrast, lowDataMode]);
+
+  if (highContrast || lowDataMode) {
+    return null;
+  }
 
   return (
     <div className="ambient-backdrop" aria-hidden="true">

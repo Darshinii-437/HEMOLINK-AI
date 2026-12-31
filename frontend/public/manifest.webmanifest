@@ -1,0 +1,19 @@
+{
+  "name": "HEMO LINK AI — Blood Coordination & Inventory Platform",
+  "short_name": "HEMO LINK AI",
+  "description": "Consent-first blood donation coordination, FEFO expiry monitoring, Blood Group reference guide, and multilingual Gemini AI assistant.",
+  "start_url": "/login",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#073B32",
+  "background_color": "#050C0A",
+  "icons": [
+    {
+      "src": "/icons/hemolink-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

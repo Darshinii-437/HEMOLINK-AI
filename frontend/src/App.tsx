@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { ProtectedRoute } from "./components/auth/ProtectedRoute";
 import { GravityAmbientBackground } from "./components/common/GravityAmbientBackground";
 import { LoadingScreen } from "./components/common/LoadingScreen";
+import { AccessibilityProvider } from "./context/AccessibilityContext";
 import { AuthProvider } from "./context/AuthContext";
 import { I18nProvider } from "./i18n/I18nContext";
 import { LoginPage } from "./pages/LoginPage";
@@ -233,14 +234,16 @@ export function AppRoutes() {
 
 export function App() {
   return (
-    <I18nProvider>
-      <GravityAmbientBackground />
-      <BrowserRouter>
-        <AuthProvider>
-          <AppRoutes />
-        </AuthProvider>
-      </BrowserRouter>
-    </I18nProvider>
+    <AccessibilityProvider>
+      <I18nProvider>
+        <GravityAmbientBackground />
+        <BrowserRouter>
+          <AuthProvider>
+            <AppRoutes />
+          </AuthProvider>
+        </BrowserRouter>
+      </I18nProvider>
+    </AccessibilityProvider>
   );
 }
 

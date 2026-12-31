@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Droplets } from "lucide-react";
+import { Download, Droplets } from "lucide-react";
+import { downloadCsv } from "../utils/csvExport";
 import { ErrorBanner } from "../components/common/ErrorBanner";
 import { StatusBadge, type BadgeTone } from "../components/common/StatusBadge";
 import { AppLayout } from "../components/layout/AppLayout";
@@ -101,6 +102,25 @@ export function InventoryPage() {
     } catch (err) {
       setFeedback({ type: "error", text: mapAuthError(err).message });
     }
+  };
+
+  const handleExportCsv = () => {
+    downloadCsv(
+      `hemolink-inventory-fefo-${new Date().toISOString().slice(0, 10)}.csv`,
+      ["Unit Code", "Blood Group", "Component", "Collection Date", "Expiry Date", "Days Left", "Expiry Risk", "Status", "Freshness", "Updated At"],
+      units.map((u) => [
+        u.unitCode,
+        u.bloodGroup,
+        u.componentCode,
+        u.collectionDate,
+        u.expiryDate,
+        u.daysUntilExpiry,
+        u.expiryRisk,
+        u.status,
+        u.freshness,
+        u.updatedAt,
+      ])
+    );
   };
 
   const selectedRule = rules.find((r) => r.code === componentCode);
@@ -206,15 +226,26 @@ export function InventoryPage() {
             <Droplets size={18} color="var(--color-mint)" aria-hidden="true" />
             <h2 style={{ fontSize: "1.1rem" }}>FEFO-Ordered Stock ({units.length})</h2>
           </div>
-          <select
-            aria-label="Filter blood group"
-            className="lang-select"
-            value={filterGroup}
-            onChange={(e) => setFilterGroup(e.target.value)}
-          >
-            <option value="">All blood groups</option>
-            {BLOOD_GROUPS.map((bg) => <option key={bg} value={bg}>{bg}</option>)}
-          </select>
+          <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", alignItems: "center" }}>
+            <select
+              aria-label="Filter blood group"
+              className="lang-select"
+              value={filterGroup}
+              onChange={(e) => setFilterGroup(e.target.value)}
+            >
+              <option value="">All blood groups</option>
+              {BLOOD_GROUPS.map((bg) => <option key={bg} value={bg}>{bg}</option>)}
+            </select>
+            <button
+              type="button"
+              className="btn-secondary btn-sm"
+              onClick={handleExportCsv}
+              disabled={units.length === 0}
+            >
+              <Download size={14} aria-hidden="true" />
+              Export CSV
+            </button>
+          </div>
         </div>
 
         {units.length === 0 ? (

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Activity, Crosshair, ExternalLink, MapPinOff, RefreshCw } from "lucide-react";
+import { Activity, Crosshair, ExternalLink, MapPinOff, RefreshCw, Share2 } from "lucide-react";
 import { Link } from "react-router-dom";
+import { EmergencyHelplineStrip } from "../components/common/EmergencyHelplineStrip";
 import { ErrorBanner } from "../components/common/ErrorBanner";
 import { StatusBadge, type BadgeTone } from "../components/common/StatusBadge";
 import { AppLayout } from "../components/layout/AppLayout";
@@ -242,6 +243,11 @@ export function EmergencyRequestsPage() {
           onDismiss={() => setFeedback(null)}
         />
       )}
+
+      <ErrorBanner
+        variant="info"
+        message="Need blood urgently and no stock is matched yet? Use 'Share on WhatsApp' on any open request card to forward details directly to friends, family, or known donors."
+      />
 
       {canCreate && (
         <form className="surface-card card-padded" onSubmit={handleCreate}>
@@ -501,6 +507,24 @@ export function EmergencyRequestsPage() {
 
                   {isOpen && (
                     <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", marginTop: "0.25rem" }}>
+                      <a
+                        href={`https://wa.me/?text=${encodeURIComponent(
+                          `URGENT BLOOD REQUEST (${r.urgency.toUpperCase()})\n` +
+                            `Blood Needed: ${r.unitsNeeded} unit(s) of ${r.bloodGroup} (${r.componentCode.toUpperCase()})\n` +
+                            `Hospital: ${r.hospitalName}, ${r.city}${r.locationDetails ? ` (${r.locationDetails})` : ""}\n` +
+                            `Directions: https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
+                              `${r.hospitalName} ${r.locationDetails ?? ""} ${r.city}`
+                            )}\n` +
+                            `If you can voluntarily donate, please respond on HEMO LINK AI: ${window.location.origin}/requests`
+                        )}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="btn-secondary btn-sm"
+                        style={{ borderColor: "rgba(66, 214, 176, 0.45)", color: "var(--color-mint)" }}
+                      >
+                        <Share2 size={13} aria-hidden="true" />
+                        Share on WhatsApp
+                      </a>
                       {role === "donor" && (
                         <>
                           <button
@@ -545,6 +569,8 @@ export function EmergencyRequestsPage() {
           </div>
         )}
       </section>
+
+      <EmergencyHelplineStrip />
     </AppLayout>
   );
 }

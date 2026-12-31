@@ -201,6 +201,8 @@ export function UnifiedAssistantDrawer({
   const speechTokenRef = useRef(0);
   const autoSendPendingRef = useRef(false);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
+  const drawerRef = useRef<HTMLElement | null>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
 
   const clearSilenceTimer = useCallback(() => {
     if (silenceTimerRef.current !== null) {
@@ -409,6 +411,23 @@ export function UnifiedAssistantDrawer({
     [input, sending, stopSpeaking, clearSilenceTimer, voiceLang, language, getToken, currentModule, speak]
   );
 
+  // Manage dialog focus cleanly only when `open` transitions (never steals focus mid-typing).
+  useEffect(() => {
+    if (!open) return;
+    openerRef.current = document.activeElement as HTMLElement | null;
+    if (drawerRef.current && !drawerRef.current.contains(document.activeElement)) {
+      const preferred = drawerRef.current.querySelector<HTMLElement>(
+        'input.field-input, textarea, button[aria-label="Close assistant"], button'
+      );
+      preferred?.focus();
+    }
+    return () => {
+      if (openerRef.current?.isConnected) {
+        openerRef.current.focus();
+      }
+    };
+  }, [open]);
+
   useEffect(() => {
     if (!open) {
       stopSpeaking();
@@ -429,6 +448,25 @@ export function UnifiedAssistantDrawer({
       if (e.key === "Escape") {
         stopSpeaking();
         onClose();
+        return;
+      }
+      // Keyboard focus trap for screen-reader & keyboard-only users
+      if (e.key === "Tab" && drawerRef.current) {
+        const focusables = Array.from(
+          drawerRef.current.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+          )
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
     window.addEventListener("keydown", handleKey);
@@ -616,7 +654,13 @@ export function UnifiedAssistantDrawer({
   return (
     <>
       <div className="ai-drawer-backdrop" onClick={handleClose} aria-hidden="true" />
-      <aside className="ai-drawer" aria-label={t("assistantTitle")}>
+      <aside
+        ref={drawerRef}
+        className="ai-drawer"
+        role="dialog"
+        aria-modal="true"
+        aria-label={t("assistantTitle")}
+      >
         <div className="ai-drawer-header">
           <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
             <span className="pillar-icon" aria-hidden="true">

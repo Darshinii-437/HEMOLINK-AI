@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { Clock, RefreshCw } from "lucide-react";
+import { Clock, Download, RefreshCw } from "lucide-react";
+import { downloadCsv } from "../utils/csvExport";
 import { ErrorBanner } from "../components/common/ErrorBanner";
 import { StatusBadge } from "../components/common/StatusBadge";
 import { AppLayout } from "../components/layout/AppLayout";
@@ -49,6 +50,24 @@ export function ExpiryMonitorPage() {
     }
   };
 
+  const handleExportExpiryCsv = () => {
+    if (!report) return;
+    downloadCsv(
+      `hemolink-expiry-audit-${new Date().toISOString().slice(0, 10)}.csv`,
+      ["Unit Code", "Blood Group", "Component", "Expiry Date", "Days Until Expiry", "Risk", "Status", "Bank"],
+      report.atRiskUnits.map((u) => [
+        u.unitCode,
+        u.bloodGroup,
+        u.componentCode,
+        u.expiryDate,
+        u.daysUntilExpiry,
+        u.expiryRisk,
+        u.status,
+        u.bloodBankName,
+      ])
+    );
+  };
+
   return (
     <AppLayout>
       <div className="section-header">
@@ -58,12 +77,23 @@ export function ExpiryMonitorPage() {
             {t("expirySub")}
           </p>
         </div>
-        {canSweep && (
-          <button type="button" className="btn-primary btn-sm" onClick={() => void handleSweep()}>
-            <RefreshCw size={14} aria-hidden="true" />
-            {t("runSweepBtn")}
+        <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+          <button
+            type="button"
+            className="btn-secondary btn-sm"
+            onClick={handleExportExpiryCsv}
+            disabled={!report || report.atRiskUnits.length === 0}
+          >
+            <Download size={14} aria-hidden="true" />
+            Export Audit CSV
           </button>
-        )}
+          {canSweep && (
+            <button type="button" className="btn-primary btn-sm" onClick={() => void handleSweep()}>
+              <RefreshCw size={14} aria-hidden="true" />
+              {t("runSweepBtn")}
+            </button>
+          )}
+        </div>
       </div>
 
       <ErrorBanner

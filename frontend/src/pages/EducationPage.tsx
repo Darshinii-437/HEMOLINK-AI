@@ -1,4 +1,5 @@
 import { BookOpen } from "lucide-react";
+import { BloodGroupCompatibilityCard } from "../components/common/BloodGroupCompatibilityCard";
 import { ErrorBanner } from "../components/common/ErrorBanner";
 import { AppLayout } from "../components/layout/AppLayout";
 import { useI18n } from "../i18n/I18nContext";
@@ -149,6 +150,8 @@ export function EducationPage() {
       </div>
 
       <ErrorBanner variant="warning" message={t("medicalSafetyNotice")} />
+
+      <BloodGroupCompatibilityCard />
 
       <div className="info-grid">
         {data.cards.map((card) => (
