@@ -1,0 +1,33 @@
+# Render Blueprint for HEMO LINK AI Rust Backend (24/7 Docker Web Service)
+# Connect https://github.com/Darshinii-437/HEMOLINK-AI on Render -> Blueprints -> New Blueprint Instance.
+services:
+  - type: web
+    name: hemolink-ai-backend
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /api/v1/health
+    envVars:
+      # Use "staging" + REQUIRE_ORG_VERIFICATION=false for hackathon judge access to all 4 portals.
+      # For real hospital production launch, change to APP_ENV=production and REQUIRE_ORG_VERIFICATION=true.
+      - key: APP_ENV
+        value: staging
+      - key: REQUIRE_ORG_VERIFICATION
+        value: "false"
+      - key: HOST
+        value: 0.0.0.0
+      - key: PORT
+        value: "8080"
+      - key: FIREBASE_PROJECT_ID
+        value: hemo-link-ai-8472-ea543
+      - key: ALLOWED_ORIGINS
+        value: https://hemo-link-ai-8472-ea543.web.app,https://hemo-link-ai-8472-ea543.firebaseapp.com,http://localhost:5173
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      # Set your rotated Gemini API key privately in the Render dashboard (never commit it to git!).
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: RUST_LOG
+        value: info,hemolink_backend=info

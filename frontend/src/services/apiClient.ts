@@ -68,7 +68,7 @@ export async function apiRequest<T>(
     throw new ApiError(
       0,
       "backend_unreachable",
-      "Cannot reach the HEMO LINK AI backend API. Confirm the Rust server is running on port 8080."
+      "Cannot reach the HEMO LINK AI server right now. If the server is starting up, please wait a few seconds and try again."
     );
   }
 

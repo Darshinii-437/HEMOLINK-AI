@@ -48,7 +48,7 @@ body {
       rgba(5, 12, 10, 0.42) 55%,
       rgba(5, 12, 10, 0.72) 100%
     ),
-    url("/images/hemolink-hero-bg.jpg");
+    url("/images/hemolink-hero-bg.webp");
   background-size: cover;
   background-position: center center;
   background-repeat: no-repeat;
@@ -96,7 +96,7 @@ body {
         rgba(5, 12, 10, 0.58) 60%,
         rgba(5, 12, 10, 0.82) 100%
       ),
-      url("/images/hemolink-hero-bg.jpg");
+      url("/images/hemolink-hero-bg.webp");
   }
 }
 

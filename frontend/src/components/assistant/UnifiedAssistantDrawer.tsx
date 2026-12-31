@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { Bot, ExternalLink, Globe, Mic, MicOff, Send, Square, Volume2, VolumeX, X } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { useI18n } from "../../i18n/I18nContext";
+import { buildApiUrl } from "../../services/apiClient";
 import { confirmAssistantAction, sendAssistantMessage } from "../../services/platformApi";
 import { ROLE_LABELS, type LanguageCode, type UserRole } from "../../types/auth";
 import type { AgentCapability, PendingAgentAction } from "../../types/domain";
@@ -212,7 +213,7 @@ export function UnifiedAssistantDrawer({
   useEffect(() => {
     if (!open) return;
     let active = true;
-    fetch("/api/v1/health")
+    fetch(buildApiUrl("/api/v1/health"))
       .then((res) => (res.ok ? res.json() : null))
       .then((json: { aiProvider?: string } | null) => {
         if (!active || !json) return;

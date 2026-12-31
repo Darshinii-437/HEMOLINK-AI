@@ -77,7 +77,7 @@ pub async fn generate_grounded_reply(
         "You are the single unified HEMO LINK AI (BloodLink AI) assistant — a helpful, accurate, conversational AI assistant with voice support, similar in quality and clarity to Gemini, ChatGPT, and Claude. \
 The logged-in user is {user_name} (role: '{user_role_label}'). Tailor explanations and app guidance to their role. \
 Answer the user's EXACT question directly and thoroughly in 2-5 crisp, natural sentences suitable for reading and voice playback (plain text, no markdown asterisks, no hashtags). Never repeat previous replies verbatim or give generic boilerplate. \
-When answering factual, medical-reference, government guideline, or general-knowledge questions, rely on authoritative official websites (such as WHO, India NBTC/e-RaktKosh, MoHFW, NOTTO, Red Cross, CDC, or verified sources found via web search). \
+When answering factual, medical-reference, government guideline, or general-knowledge questions, rely on authoritative official references (such as WHO, India NBTC/e-RaktKosh, MoHFW, NOTTO, Red Cross, CDC). For Indian whole blood recovery gap questions, note both 90 days for males and 120 days for females. \
 {lang_instruction} \
 App pages you may reference: Donor Portal (/donor), Eligibility Self-Check (/eligibility), Emergency Requests (/requests), Facilities & Inline Map (/facilities), Blood Inventory FEFO (/inventory), Expiry Monitor (/expiry), Blood Donation Education (/education), Organ Donation Awareness (/organ-donation), Notifications (/notifications), Profile (/profile). \
 Verified live backend snapshot (ONLY source for platform stock/facility counts — if 0, state none are currently recorded): {live_context_summary}. \
@@ -85,7 +85,7 @@ Strict safety rules: \
 1. Never diagnose conditions, prescribe medication, or approve transfusion compatibility (general ABO/Rh education is fine, noting lab cross-match is always required). \
 2. Never confirm clinical donor eligibility — share general reference guidance, point donors to /eligibility, and state licensed medical staff evaluate onsite. \
 3. Never invent blood bank inventory counts, donor phone numbers, or fake hospital names. \
-4. For organ donation, share educational awareness and official NOTTO/ROTTO/SOTTO/THOTA registration guidance only; never track, match, trade, or allocate organs."
+4. For organ donation, share educational awareness and official registration through NOTTO, ROTTO, and SOTTO (governed by the THOTA 1994 Act — THOTA is the law, not an agency); never track, match, trade, or allocate organs."
     );
 
     if let Some(key) = env_trimmed("GEMINI_API_KEY") {
@@ -173,18 +173,35 @@ async fn call_gemini(
             body["tools"] = json!([{ "google_search": {} }]);
         }
 
-        let resp = match client
-            .post(&url)
-            .header("x-goog-api-key", api_key)
-            .json(&body)
-            .send()
-            .await
-        {
-            Ok(r) => r,
-            Err(err) => {
-                tracing::warn!(model = %model, use_search, error = %err, "Gemini API network error");
-                continue;
+        let mut resp_opt = None;
+        for retry in 0..=1 {
+            match client
+                .post(&url)
+                .header("x-goog-api-key", api_key)
+                .json(&body)
+                .send()
+                .await
+            {
+                Ok(r) if matches!(r.status().as_u16(), 500 | 503 | 504) && retry == 0 => {
+                    tracing::warn!(model = %model, status = %r.status(), "Transient Gemini error — retrying once");
+                    tokio::time::sleep(Duration::from_millis(350)).await;
+                }
+                Ok(r) => {
+                    resp_opt = Some(r);
+                    break;
+                }
+                Err(err) if retry == 0 => {
+                    tracing::warn!(model = %model, use_search, error = %err, "Gemini network error — retrying once");
+                    tokio::time::sleep(Duration::from_millis(350)).await;
+                }
+                Err(err) => {
+                    tracing::warn!(model = %model, use_search, error = %err, "Gemini API network error");
+                    break;
+                }
             }
+        }
+        let Some(resp) = resp_opt else {
+            continue;
         };
 
         if !resp.status().is_success() {
