@@ -194,7 +194,7 @@ pub async fn process_message(
         None => "New User",
     };
 
-    let (reply, sources) = if let Some(llm_text) = llm::generate_grounded_reply(
+    let (reply, sources, response_data) = if let Some(llm_reply) = llm::generate_grounded_reply(
         input,
         &user.display_name,
         role_label,
@@ -204,15 +204,35 @@ pub async fn process_message(
     )
     .await
     {
-        (llm_text, vec!["HEMO LINK AI · Gemini Grounded Assistant".to_string()])
+        let mut src_labels = vec![match (llm_reply.provider, llm_reply.web_search_used) {
+            ("gemini", true) => "Gemini · Live Web Search Grounding".to_string(),
+            ("gemini", false) => "Gemini AI Assistant".to_string(),
+            ("openai", _) => "OpenAI Assistant".to_string(),
+            ("claude", _) => "Claude Assistant".to_string(),
+            _ => "HEMO LINK AI Assistant".to_string(),
+        }];
+        for ws in &llm_reply.web_sources {
+            src_labels.push(ws.title.clone());
+        }
+        let data = serde_json::json!({
+            "provider": llm_reply.provider,
+            "webSearchUsed": llm_reply.web_search_used,
+            "webSources": llm_reply.web_sources,
+        });
+        (llm_reply.text, src_labels, Some(data))
     } else if let Some((text, src)) =
         understand::retrieve_role_aware_reply(input, language, user.verified_role, &user.display_name)
     {
-        (text, src)
+        (
+            text,
+            src,
+            Some(serde_json::json!({ "provider": "offline", "webSearchUsed": false, "webSources": [] })),
+        )
     } else {
         (
             understand::dynamic_fallback(input, language),
-            vec!["HEMO LINK AI Local Knowledge Engine".to_string()],
+            vec!["HEMO LINK AI Offline Knowledge Engine".to_string()],
+            Some(serde_json::json!({ "provider": "offline", "webSearchUsed": false, "webSources": [] })),
         )
     };
 
@@ -239,7 +259,7 @@ pub async fn process_message(
         safety_disclaimer: Some(
             "Informational support only — consult authorized medical personnel for clinical decisions.".to_string(),
         ),
-        data: None,
+        data: response_data,
     })
 }
 

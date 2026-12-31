@@ -97,9 +97,18 @@ describe("Multilingual system, Organ awareness, and Unified AI", () => {
 
   it("renders confirmation gate before executing sensitive AI ACT tools and supports voice fallback", async () => {
     const user = userEvent.setup();
-    vi.spyOn(globalThis, "fetch")
-      .mockResolvedValueOnce(
-        new Response(
+    let assistantStep = 0;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.includes("/health")) {
+        return new Response(JSON.stringify({ status: "ok", aiProvider: "gemini" }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      assistantStep += 1;
+      if (assistantStep === 1) {
+        return new Response(
           JSON.stringify({
             sessionId: "sess-1",
             capabilityUsed: "act",
@@ -117,22 +126,21 @@ describe("Multilingual system, Organ awareness, and Unified AI", () => {
             },
           }),
           { status: 200, headers: { "Content-Type": "application/json" } }
-        )
-      )
-      .mockResolvedValueOnce(
-        new Response(
-          JSON.stringify({
-            sessionId: "sess-1",
-            capabilityUsed: "act",
-            reply: "Verified backend result: dispatched 0 notification(s).",
-            language: "en",
-            workflowStep: 0,
-            sources: ["Verified Backend API Store"],
-            pendingAction: null,
-          }),
-          { status: 200, headers: { "Content-Type": "application/json" } }
-        )
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          sessionId: "sess-1",
+          capabilityUsed: "act",
+          reply: "Verified backend result: dispatched 0 notification(s).",
+          language: "en",
+          workflowStep: 0,
+          sources: ["Verified Backend API Store"],
+          pendingAction: null,
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
       );
+    });
 
     render(
       <I18nProvider>
@@ -180,8 +188,15 @@ describe("Multilingual system, Organ awareness, and Unified AI", () => {
       }
     );
 
-    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
-      new Response(
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.includes("/health")) {
+        return new Response(JSON.stringify({ status: "ok", aiProvider: "gemini" }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      return new Response(
         JSON.stringify({
           sessionId: "sess-2",
           capabilityUsed: "understand",
@@ -191,8 +206,8 @@ describe("Multilingual system, Organ awareness, and Unified AI", () => {
           sources: ["India NBTC Deferral Reference"],
         }),
         { status: 200, headers: { "Content-Type": "application/json" } }
-      )
-    );
+      );
+    });
 
     render(
       <I18nProvider>

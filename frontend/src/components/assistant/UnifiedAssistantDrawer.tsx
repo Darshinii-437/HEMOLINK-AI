@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { Bot, Mic, MicOff, Send, Square, Volume2, VolumeX, X } from "lucide-react";
+import { Bot, ExternalLink, Globe, Mic, MicOff, Send, Square, Volume2, VolumeX, X } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { useI18n } from "../../i18n/I18nContext";
 import { confirmAssistantAction, sendAssistantMessage } from "../../services/platformApi";
@@ -9,6 +9,11 @@ import { mapAuthError } from "../../utils/authErrors";
 import { ErrorBanner } from "../common/ErrorBanner";
 import { StatusBadge } from "../common/StatusBadge";
 
+interface WebSource {
+  title: string;
+  url: string;
+}
+
 interface ChatEntry {
   id: string;
   role: "user" | "assistant";
@@ -16,6 +21,8 @@ interface ChatEntry {
   lang?: LanguageCode;
   capability?: AgentCapability;
   sources?: string[];
+  webSources?: WebSource[];
+  provider?: string;
   disclaimer?: string | null;
 }
 
@@ -45,6 +52,8 @@ interface UnifiedAssistantDrawerProps {
   currentModule: string;
 }
 
+type AiProviderName = "gemini" | "openai" | "claude" | "offline" | "unknown";
+
 const CAPABILITY_TONE: Record<AgentCapability, "teal" | "mint" | "amber"> = {
   understand: "teal",
   guide: "mint",
@@ -54,7 +63,7 @@ const CAPABILITY_TONE: Record<AgentCapability, "teal" | "mint" | "amber"> = {
 const ROLE_PROMPTS: Record<UserRole, string[]> = {
   donor: [
     "Can I donate after a tattoo?",
-    "How often can I donate blood?",
+    "When can I donate blood again?",
     "What should I eat before donating?",
     "How does GPS location privacy work?",
   ],
@@ -88,6 +97,13 @@ function stripForSpeech(text: string): string {
   return text.replace(/\*\*/g, "").replace(/`/g, "").replace(/^#+\s*/gm, "").trim();
 }
 
+function splitSentencesForTts(text: string): string[] {
+  const cleaned = stripForSpeech(text);
+  if (!cleaned) return [];
+  const chunks = cleaned.match(/[^.!?।\n]+[.!?।]?/g) ?? [cleaned];
+  return chunks.map((c) => c.trim()).filter(Boolean);
+}
+
 function voiceCodeToAppLang(voiceCode: string, fallback: LanguageCode): LanguageCode {
   if (voiceCode.startsWith("ta")) return "ta";
   if (voiceCode.startsWith("hi")) return "hi";
@@ -112,10 +128,43 @@ function pickBestVoice(targetLang: string): SpeechSynthesisVoice | undefined {
   );
 }
 
+function extractWebSources(data: Record<string, unknown> | null | undefined): WebSource[] {
+  const raw = data?.webSources;
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter(
+      (item): item is WebSource =>
+        Boolean(item) &&
+        typeof item === "object" &&
+        typeof (item as WebSource).url === "string" &&
+        (item as WebSource).url.startsWith("https://")
+    )
+    .map((item) => ({
+      title: typeof item.title === "string" && item.title.trim() ? item.title.trim() : "Web Source",
+      url: item.url,
+    }));
+}
+
+function providerBadge(provider: AiProviderName): { tone: "mint" | "teal" | "amber" | "neutral"; label: string } {
+  switch (provider) {
+    case "gemini":
+      return { tone: "mint", label: "Gemini AI Live" };
+    case "openai":
+      return { tone: "mint", label: "OpenAI Live" };
+    case "claude":
+      return { tone: "mint", label: "Claude Live" };
+    case "offline":
+      return { tone: "amber", label: "Offline Knowledge Mode" };
+    default:
+      return { tone: "neutral", label: "Checking AI status…" };
+  }
+}
+
 /**
- * Single unified Agentic AI Assistant interface for HEMO LINK AI.
- * Houses UNDERSTAND, GUIDE, and ACT with role-aware chips, streaming voice input,
- * exact language-matched replies & TTS voices, and full Stop Voice controls.
+ * Single unified Agentic AI & Voice Assistant interface for HEMO LINK AI.
+ * Supports live Gemini (+ Google Search web grounding & citations), OpenAI, or Claude
+ * when configured on the backend, with Gemini/ChatGPT-style hands-free voice auto-send,
+ * barge-in, chunked TTS playback, Stop Voice controls, and strict confirmation gates.
  */
 export function UnifiedAssistantDrawer({
   open,
@@ -126,7 +175,9 @@ export function UnifiedAssistantDrawer({
   const { language, t, speechLang } = useI18n();
   const userRole: UserRole = profile?.verifiedRole ?? "donor";
 
+  const [aiProvider, setAiProvider] = useState<AiProviderName>("unknown");
   const [voiceLang, setVoiceLang] = useState<string>("auto");
+  const [autoSendVoice, setAutoSendVoice] = useState(true);
   const [messages, setMessages] = useState<ChatEntry[]>([]);
   const [input, setInput] = useState("");
   const [liveTranscript, setLiveTranscript] = useState("");
@@ -139,11 +190,16 @@ export function UnifiedAssistantDrawer({
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [speakingMsgId, setSpeakingMsgId] = useState<string | null>(null);
   const [voiceWarning, setVoiceWarning] = useState<string | null>(null);
+
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const committedTextRef = useRef("");
   const finalTranscriptRef = useRef("");
+  const latestTranscriptRef = useRef("");
   const silenceTimerRef = useRef<number | null>(null);
   const voicesRef = useRef<SpeechSynthesisVoice[]>([]);
+  const speechTokenRef = useRef(0);
+  const autoSendPendingRef = useRef(false);
+  const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
   const clearSilenceTimer = useCallback(() => {
     if (silenceTimerRef.current !== null) {
@@ -152,6 +208,28 @@ export function UnifiedAssistantDrawer({
     }
   }, []);
 
+  // Fetch live LLM provider status when drawer opens (never exposes secrets)
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    fetch("/api/v1/health")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: { aiProvider?: string } | null) => {
+        if (!active || !json) return;
+        const p = json.aiProvider;
+        if (p === "gemini" || p === "openai" || p === "claude" || p === "offline") {
+          setAiProvider(p);
+        }
+      })
+      .catch(() => {
+        // Non-blocking status indicator
+      });
+    return () => {
+      active = false;
+    };
+  }, [open]);
+
+  // Preload OS/browser TTS voices immediately so first reply speaks in the right language
   useEffect(() => {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
     const syncVoices = () => {
@@ -168,10 +246,15 @@ export function UnifiedAssistantDrawer({
     return undefined;
   }, []);
 
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView?.({ behavior: "smooth" });
+  }, [messages, sending]);
+
   const activeSpeechCode = voiceLang === "auto" ? speechLang : voiceLang;
   const rolePrompts = useMemo(() => ROLE_PROMPTS[userRole] ?? ROLE_PROMPTS.donor, [userRole]);
 
   const stopSpeaking = useCallback(() => {
+    speechTokenRef.current += 1;
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
       try {
         window.speechSynthesis.cancel();
@@ -183,16 +266,21 @@ export function UnifiedAssistantDrawer({
     setSpeakingMsgId(null);
   }, []);
 
+  // Sentence-by-sentence TTS queue so playback starts immediately and never silently hangs on Chrome
   const speak = useCallback(
     (text: string, replyLang?: LanguageCode, msgId?: string, force = false) => {
       if ((!voiceEnabled && !force) || typeof window === "undefined" || !("speechSynthesis" in window)) {
         return;
       }
       try {
+        const currentToken = speechTokenRef.current + 1;
+        speechTokenRef.current = currentToken;
         window.speechSynthesis.cancel();
         window.speechSynthesis.resume?.();
-        const cleaned = stripForSpeech(text);
-        if (!cleaned) return;
+
+        const sentences = splitSentencesForTts(text);
+        if (sentences.length === 0) return;
+
         const targetCode = replyLang ? appLangToSpeechCode(replyLang) : activeSpeechCode;
         const availableVoices =
           voicesRef.current.length > 0
@@ -204,39 +292,44 @@ export function UnifiedAssistantDrawer({
           availableVoices.find((v) => v.lang.toLowerCase().startsWith(base)) ??
           pickBestVoice(targetCode);
 
-        // Warn honestly if TA/HI voice pack is missing in the OS/browser (don't read Tamil script in English gibberish!)
         if ((base === "ta" || base === "hi") && availableVoices.length > 0 && !voice) {
           setVoiceWarning(
             base === "ta"
-              ? "No Tamil voice is installed in this browser/OS — read the reply text above."
-              : "No Hindi voice is installed in this browser/OS — read the reply text above."
+              ? "No Tamil voice pack is installed in this browser/OS — read the reply above."
+              : "No Hindi voice pack is installed in this browser/OS — read the reply above."
           );
           if (!force) return;
         } else {
           setVoiceWarning(null);
         }
 
-        const utter = new SpeechSynthesisUtterance(cleaned);
-        utter.lang = targetCode;
-        if (voice) {
-          utter.voice = voice;
-        }
-        utter.rate = 0.96;
-        utter.onstart = () => {
-          setIsSpeaking(true);
-          setSpeakingMsgId(msgId ?? null);
-        };
-        utter.onend = () => {
-          setIsSpeaking(false);
-          setSpeakingMsgId(null);
-        };
-        utter.onerror = () => {
-          setIsSpeaking(false);
-          setSpeakingMsgId(null);
-        };
+        let idx = 0;
         setIsSpeaking(true);
         setSpeakingMsgId(msgId ?? null);
-        window.speechSynthesis.speak(utter);
+
+        const playNext = () => {
+          if (speechTokenRef.current !== currentToken) return;
+          if (idx >= sentences.length) {
+            setIsSpeaking(false);
+            setSpeakingMsgId(null);
+            return;
+          }
+          const utter = new SpeechSynthesisUtterance(sentences[idx]);
+          idx += 1;
+          utter.lang = targetCode;
+          if (voice) utter.voice = voice;
+          utter.rate = 1.0;
+          utter.onend = () => playNext();
+          utter.onerror = () => {
+            if (speechTokenRef.current === currentToken) {
+              setIsSpeaking(false);
+              setSpeakingMsgId(null);
+            }
+          };
+          window.speechSynthesis.speak(utter);
+        };
+
+        playNext();
       } catch {
         setIsSpeaking(false);
         setSpeakingMsgId(null);
@@ -245,10 +338,81 @@ export function UnifiedAssistantDrawer({
     [voiceEnabled, activeSpeechCode]
   );
 
+  const handleSend = useCallback(
+    async (overrideText?: string) => {
+      const query = (overrideText ?? input).trim();
+      if (!query || sending) return;
+
+      stopSpeaking();
+      clearSilenceTimer();
+      setLiveTranscript("");
+      setError(null);
+      setSending(true);
+      setInput("");
+      latestTranscriptRef.current = "";
+      finalTranscriptRef.current = "";
+      committedTextRef.current = "";
+
+      const preferredRequestLang =
+        voiceLang === "auto" ? language : voiceCodeToAppLang(voiceLang, language);
+
+      const userMsg: ChatEntry = {
+        id: `${Date.now()}-u`,
+        role: "user",
+        text: query,
+      };
+      setMessages((prev) => [...prev, userMsg]);
+
+      try {
+        const resp = await sendAssistantMessage(getToken, {
+          message: query,
+          language: preferredRequestLang,
+          currentModule,
+        });
+        const replyId = `${Date.now()}-a`;
+        const provider =
+          typeof resp.data?.provider === "string" ? resp.data.provider : undefined;
+        if (
+          provider === "gemini" ||
+          provider === "openai" ||
+          provider === "claude" ||
+          provider === "offline"
+        ) {
+          setAiProvider(provider);
+        }
+        const webSources = extractWebSources(resp.data);
+
+        setActiveWorkflow(resp.activeWorkflow ?? null);
+        setPendingAction(resp.pendingAction ?? null);
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: replyId,
+            role: "assistant",
+            text: resp.reply,
+            lang: resp.language,
+            capability: resp.capabilityUsed,
+            sources: resp.sources,
+            webSources,
+            provider,
+            disclaimer: resp.safetyDisclaimer,
+          },
+        ]);
+        speak(resp.reply, resp.language, replyId);
+      } catch (err) {
+        setError(mapAuthError(err).message);
+      } finally {
+        setSending(false);
+      }
+    },
+    [input, sending, stopSpeaking, clearSilenceTimer, voiceLang, language, getToken, currentModule, speak]
+  );
+
   useEffect(() => {
     if (!open) {
       stopSpeaking();
       clearSilenceTimer();
+      autoSendPendingRef.current = false;
       if (recognitionRef.current) {
         try {
           recognitionRef.current.stop();
@@ -282,6 +446,8 @@ export function UnifiedAssistantDrawer({
 
   if (!open) return null;
 
+  const badge = providerBadge(aiProvider);
+
   const handleClose = () => {
     stopSpeaking();
     onClose();
@@ -293,55 +459,6 @@ export function UnifiedAssistantDrawer({
       if (!next) stopSpeaking();
       return next;
     });
-  };
-
-  const handleSend = async (overrideText?: string) => {
-    const query = (overrideText ?? input).trim();
-    if (!query || sending) return;
-
-    stopSpeaking();
-    setLiveTranscript("");
-    setError(null);
-    setSending(true);
-    if (!overrideText) setInput("");
-
-    const preferredRequestLang =
-      voiceLang === "auto" ? language : voiceCodeToAppLang(voiceLang, language);
-
-    const userMsg: ChatEntry = {
-      id: `${Date.now()}-u`,
-      role: "user",
-      text: query,
-    };
-    setMessages((prev) => [...prev, userMsg]);
-
-    try {
-      const resp = await sendAssistantMessage(getToken, {
-        message: query,
-        language: preferredRequestLang,
-        currentModule,
-      });
-      const replyId = `${Date.now()}-a`;
-      setActiveWorkflow(resp.activeWorkflow ?? null);
-      setPendingAction(resp.pendingAction ?? null);
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: replyId,
-          role: "assistant",
-          text: resp.reply,
-          lang: resp.language,
-          capability: resp.capabilityUsed,
-          sources: resp.sources,
-          disclaimer: resp.safetyDisclaimer,
-        },
-      ]);
-      speak(resp.reply, resp.language, replyId);
-    } catch (err) {
-      setError(mapAuthError(err).message);
-    } finally {
-      setSending(false);
-    }
   };
 
   const handleSubmit = (e: FormEvent) => {
@@ -380,9 +497,12 @@ export function UnifiedAssistantDrawer({
   };
 
   const toggleVoiceInput = () => {
+    // Barge-in: immediately interrupt AI speech when user taps mic
     stopSpeaking();
     clearSilenceTimer();
+
     if (listening && recognitionRef.current) {
+      autoSendPendingRef.current = autoSendVoice && Boolean(latestTranscriptRef.current.trim());
       try {
         recognitionRef.current.stop();
       } catch {
@@ -406,11 +526,12 @@ export function UnifiedAssistantDrawer({
     setVoiceWarning(null);
     committedTextRef.current = input.trim();
     finalTranscriptRef.current = "";
+    latestTranscriptRef.current = input.trim();
+    autoSendPendingRef.current = false;
 
     try {
       const rec = new SpeechCtor();
       rec.lang = activeSpeechCode;
-      // Continuous listening + 2.8s silence auto-stop so pauses NEVER cut off half your sentence!
       rec.continuous = true;
       rec.interimResults = true;
       rec.maxAlternatives = 1;
@@ -438,27 +559,32 @@ export function UnifiedAssistantDrawer({
         const combined = [committedTextRef.current, finalTranscriptRef.current, interimText]
           .filter(Boolean)
           .join(" ");
+        latestTranscriptRef.current = combined;
         setInput(combined);
         setLiveTranscript(interimText);
 
-        // Automatically stop after 2.8s of silence once user has finished speaking
-        silenceTimerRef.current = window.setTimeout(() => {
-          try {
-            rec.stop();
-          } catch {
-            // ignore
-          }
-        }, 2800);
+        // Snappy 1.5s silence auto-stop (and hands-free auto-send when enabled!)
+        if (combined.trim()) {
+          silenceTimerRef.current = window.setTimeout(() => {
+            autoSendPendingRef.current = autoSendVoice;
+            try {
+              rec.stop();
+            } catch {
+              // ignore
+            }
+          }, 1500);
+        }
       };
 
       rec.onerror = (ev) => {
         clearSilenceTimer();
+        autoSendPendingRef.current = false;
         setListening(false);
         setLiveTranscript("");
         if (ev?.error === "not-allowed") {
           setVoiceWarning("Microphone access denied. Allow mic permission in the browser address bar.");
         } else if (ev?.error === "no-speech") {
-          setVoiceWarning("No speech detected. Select your speaking language below and try again.");
+          setVoiceWarning("No speech detected. Check your Speaking language dropdown and try again.");
         } else if (ev?.error !== "aborted") {
           setVoiceWarning(t("voiceUnsupported"));
         }
@@ -468,6 +594,11 @@ export function UnifiedAssistantDrawer({
         clearSilenceTimer();
         setListening(false);
         setLiveTranscript("");
+        const captured = latestTranscriptRef.current.trim();
+        if (autoSendPendingRef.current && captured) {
+          autoSendPendingRef.current = false;
+          void handleSend(captured);
+        }
       };
 
       recognitionRef.current = rec;
@@ -492,9 +623,12 @@ export function UnifiedAssistantDrawer({
             </span>
             <div>
               <h2 style={{ fontSize: "1rem" }}>{t("assistantTitle")}</h2>
-              <p style={{ fontSize: "0.73rem", color: "var(--color-mint)" }}>
-                {ROLE_LABELS[userRole]} Mode
-              </p>
+              <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", flexWrap: "wrap", marginTop: "0.15rem" }}>
+                <span style={{ fontSize: "0.71rem", color: "var(--color-mint)" }}>
+                  {ROLE_LABELS[userRole]} Mode
+                </span>
+                <StatusBadge tone={badge.tone} label={badge.label} showDot={aiProvider !== "offline"} />
+              </div>
             </div>
           </div>
           <div style={{ display: "flex", gap: "0.35rem", alignItems: "center" }}>
@@ -531,6 +665,13 @@ export function UnifiedAssistantDrawer({
         </div>
 
         <div className="ai-drawer-messages">
+          {aiProvider === "offline" && (
+            <ErrorBanner
+              variant="warning"
+              message="Running in Offline Knowledge Mode because no live LLM API key is configured yet. Add GEMINI_API_KEY (recommended — includes live web search citations), OPENAI_API_KEY, or ANTHROPIC_API_KEY to backend/.env for Gemini/ChatGPT/Claude-level answers."
+            />
+          )}
+
           {activeWorkflow && (
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <StatusBadge tone="mint" label={`Workflow: ${activeWorkflow.replace(/_/g, " ")}`} />
@@ -598,17 +739,43 @@ export function UnifiedAssistantDrawer({
                   )}
                 </div>
                 <p style={{ whiteSpace: "pre-wrap" }}>{m.text}</p>
+                {m.webSources && m.webSources.length > 0 && (
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem", marginTop: "0.2rem" }}>
+                    {m.webSources.map((ws) => (
+                      <a
+                        key={ws.url}
+                        href={ws.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="prompt-chip"
+                        style={{ display: "inline-flex", alignItems: "center", gap: "0.28rem", fontSize: "0.72rem", textDecoration: "none" }}
+                      >
+                        <Globe size={11} aria-hidden="true" />
+                        <span>{ws.title}</span>
+                        <ExternalLink size={10} aria-hidden="true" />
+                      </a>
+                    ))}
+                  </div>
+                )}
                 {m.sources && m.sources.length > 0 && (
-                  <p style={{ fontSize: "0.72rem", color: "var(--color-text-muted)" }}>
-                    Source: {m.sources.join(" · ")}
+                  <p style={{ fontSize: "0.71rem", color: "var(--color-text-muted)" }}>
+                    Source: {m.sources[0]}
                   </p>
                 )}
                 {m.disclaimer && (
-                  <p style={{ fontSize: "0.72rem", color: "var(--color-amber)" }}>{m.disclaimer}</p>
+                  <p style={{ fontSize: "0.71rem", color: "var(--color-amber)" }}>{m.disclaimer}</p>
                 )}
               </div>
             );
           })}
+
+          {sending && (
+            <div className="ai-msg ai-msg--assistant" role="status" aria-live="polite">
+              <p style={{ color: "var(--color-mint)", fontSize: "0.85rem" }}>
+                {aiProvider === "gemini" ? "Gemini is thinking…" : "Thinking…"}
+              </p>
+            </div>
+          )}
 
           {pendingAction && (
             <div className="ai-pending-box" role="region" aria-label="Action Confirmation">
@@ -639,6 +806,7 @@ export function UnifiedAssistantDrawer({
           {error && (
             <ErrorBanner variant="error" message={error} onDismiss={() => setError(null)} />
           )}
+          <div ref={messagesEndRef} />
         </div>
 
         <form className="ai-drawer-composer" onSubmit={handleSubmit}>
@@ -655,7 +823,8 @@ export function UnifiedAssistantDrawer({
           )}
           {listening && (
             <div style={{ fontSize: "0.74rem", color: "var(--color-mint)", padding: "0.1rem 0.2rem" }}>
-              Listening ({activeSpeechCode})… {liveTranscript || "Speak clearly now"}
+              Listening ({activeSpeechCode}){autoSendVoice ? " · auto-sends on pause" : ""}…{" "}
+              {liveTranscript || "Speak clearly now"}
             </div>
           )}
           <div className="ai-composer-row">
@@ -689,32 +858,39 @@ export function UnifiedAssistantDrawer({
               <Send size={16} />
             </button>
           </div>
-          <div className="ai-composer-row">
-            <label
-              htmlFor="assistant-voice-lang"
-              style={{ fontSize: "0.72rem", color: "var(--color-text-secondary)", whiteSpace: "nowrap" }}
-            >
-              Speaking:
+          <div className="ai-composer-row" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: "0.4rem" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.35rem" }}>
+              <label
+                htmlFor="assistant-voice-lang"
+                style={{ fontSize: "0.72rem", color: "var(--color-text-secondary)", whiteSpace: "nowrap" }}
+              >
+                Speaking:
+              </label>
+              <select
+                id="assistant-voice-lang"
+                aria-label="Voice language"
+                className="lang-select"
+                style={{ width: 122, padding: "0.32rem 0.45rem", fontSize: "0.73rem" }}
+                value={voiceLang}
+                onChange={(e) => setVoiceLang(e.target.value)}
+              >
+                <option value="auto">Auto ({language.toUpperCase()})</option>
+                <option value="en-IN">English (IN)</option>
+                <option value="ta-IN">தமிழ் (TA)</option>
+                <option value="hi-IN">हिन्दी (HI)</option>
+                <option value="te-IN">తెలుగు (TE)</option>
+                <option value="kn-IN">ಕನ್ನಡ (KN)</option>
+                <option value="ml-IN">മലയാളം (ML)</option>
+              </select>
+            </div>
+            <label style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem", fontSize: "0.72rem", color: "var(--color-text-secondary)", cursor: "pointer" }}>
+              <input
+                type="checkbox"
+                checked={autoSendVoice}
+                onChange={(e) => setAutoSendVoice(e.target.checked)}
+              />
+              Hands-free Auto-Send
             </label>
-            <select
-              id="assistant-voice-lang"
-              aria-label="Voice language"
-              className="lang-select"
-              style={{ width: 122, padding: "0.35rem 0.45rem", fontSize: "0.74rem" }}
-              value={voiceLang}
-              onChange={(e) => setVoiceLang(e.target.value)}
-            >
-              <option value="auto">Auto ({language.toUpperCase()})</option>
-              <option value="en-IN">English (IN)</option>
-              <option value="ta-IN">தமிழ் (TA)</option>
-              <option value="hi-IN">हिन्दी (HI)</option>
-              <option value="te-IN">తెలుగు (TE)</option>
-              <option value="kn-IN">ಕನ್ನಡ (KN)</option>
-              <option value="ml-IN">മലയാളം (ML)</option>
-            </select>
-            <p style={{ fontSize: "0.7rem", color: "var(--color-text-muted)" }}>
-              Pick your speaking language for accurate voice recognition.
-            </p>
           </div>
         </form>
       </aside>

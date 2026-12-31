@@ -101,6 +101,7 @@ export function DashboardShellPage({ role }: DashboardShellPageProps) {
   const [aiQuery, setAiQuery] = useState("");
   const [aiReply, setAiReply] = useState<string | null>(null);
   const [aiReplyLang, setAiReplyLang] = useState<LanguageCode>(language);
+  const [aiWebSources, setAiWebSources] = useState<Array<{ title: string; url: string }>>([]);
   const [aiBusy, setAiBusy] = useState(false);
   const [aiSpeaking, setAiSpeaking] = useState(false);
 
@@ -201,9 +202,19 @@ export function DashboardShellPage({ role }: DashboardShellPageProps) {
       });
       setAiReply(resp.reply);
       setAiReplyLang(resp.language);
+      const rawSources = resp.data?.webSources;
+      setAiWebSources(
+        Array.isArray(rawSources)
+          ? rawSources.filter(
+              (s): s is { title: string; url: string } =>
+                Boolean(s) && typeof (s as { url?: unknown }).url === "string"
+            )
+          : []
+      );
     } catch {
       setAiReply("Could not reach the assistant right now. Try opening the AI drawer.");
       setAiReplyLang("en");
+      setAiWebSources([]);
     } finally {
       setAiBusy(false);
     }
@@ -441,6 +452,22 @@ export function DashboardShellPage({ role }: DashboardShellPageProps) {
             }}
           >
             <span>{aiReply ?? t("assistantQuickHint")}</span>
+            {aiWebSources.length > 0 && (
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem" }}>
+                {aiWebSources.map((ws) => (
+                  <a
+                    key={ws.url}
+                    href={ws.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="prompt-chip"
+                    style={{ fontSize: "0.72rem", textDecoration: "none" }}
+                  >
+                    {ws.title} ↗
+                  </a>
+                ))}
+              </div>
+            )}
             {aiReply && (
               <div>
                 <button
