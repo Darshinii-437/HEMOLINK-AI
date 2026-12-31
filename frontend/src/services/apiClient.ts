@@ -14,7 +14,11 @@ export class ApiError extends Error {
 
 export type TokenProvider = (forceRefresh?: boolean) => Promise<string | null>;
 
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/+$/, "");
+const rawApiBase = (import.meta.env.VITE_API_BASE_URL ?? "").trim().replace(/\/+$/, "");
+const API_BASE_URL =
+  rawApiBase && !rawApiBase.startsWith("http://") && !rawApiBase.startsWith("https://")
+    ? `https://${rawApiBase}`
+    : rawApiBase;
 
 export function buildApiUrl(path: string): string {
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;

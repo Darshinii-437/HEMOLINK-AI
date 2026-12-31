@@ -1,6 +1,7 @@
-# Render Blueprint for HEMO LINK AI Rust Backend (24/7 Docker Web Service)
-# Connect https://github.com/Darshinii-437/HEMOLINK-AI on Render -> Blueprints -> New Blueprint Instance.
+# Full-Stack Render Blueprint for HEMO LINK AI (Frontend + Rust Backend in ONE Dashboard!)
+# Connect https://github.com/Darshinii-437/HEMOLINK-AI on Render -> New -> Blueprint.
 services:
+  # 1. Persistent Rust Axum Backend (Docker)
   - type: web
     name: hemolink-ai-backend
     runtime: docker
@@ -10,8 +11,8 @@ services:
     plan: free
     healthCheckPath: /api/v1/health
     envVars:
-      # Use "staging" + REQUIRE_ORG_VERIFICATION=false for hackathon judge access to all 4 portals.
-      # For real hospital production launch, change to APP_ENV=production and REQUIRE_ORG_VERIFICATION=true.
+      # Use "staging" + REQUIRE_ORG_VERIFICATION=false so hackathon judges can test all 4 portals immediately.
+      # For real hospital production launch, switch to APP_ENV=production and REQUIRE_ORG_VERIFICATION=true.
       - key: APP_ENV
         value: staging
       - key: REQUIRE_ORG_VERIFICATION
@@ -22,12 +23,47 @@ services:
         value: "8080"
       - key: FIREBASE_PROJECT_ID
         value: hemo-link-ai-8472-ea543
+      # After deploy, confirm this matches the exact URL Render assigns to hemolink-ai-frontend.
       - key: ALLOWED_ORIGINS
-        value: https://hemo-link-ai-8472-ea543.web.app,https://hemo-link-ai-8472-ea543.firebaseapp.com,http://localhost:5173
+        value: https://hemolink-ai-frontend.onrender.com,http://localhost:5173
       - key: GEMINI_MODEL
         value: gemini-3.5-flash-lite
-      # Set your rotated Gemini API key privately in the Render dashboard (never commit it to git!).
+      # Enter your fresh rotated Gemini API key privately in the Render dashboard (never commit it!).
       - key: GEMINI_API_KEY
         sync: false
       - key: RUST_LOG
         value: info,hemolink_backend=info
+
+  # 2. React + Vite Static Frontend (auto-linked to backend host!)
+  - type: web
+    name: hemolink-ai-frontend
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      # Automatically receives backend hostname (apiClient.ts prepends https:// cleanly).
+      - key: VITE_API_BASE_URL
+        fromService:
+          type: web
+          name: hemolink-ai-backend
+          property: host
+      # Public Firebase Web SDK values (copy from your local frontend/.env into Render prompt)
+      - key: VITE_FIREBASE_API_KEY
+        sync: false
+      - key: VITE_FIREBASE_AUTH_DOMAIN
+        value: hemo-link-ai-8472-ea543.firebaseapp.com
+      - key: VITE_FIREBASE_PROJECT_ID
+        value: hemo-link-ai-8472-ea543
+      - key: VITE_FIREBASE_STORAGE_BUCKET
+        sync: false
+      - key: VITE_FIREBASE_MESSAGING_SENDER_ID
+        value: "590091944910"
+      - key: VITE_FIREBASE_APP_ID
+        sync: false
+      - key: VITE_USE_FIREBASE_EMULATOR
+        value: "false"
