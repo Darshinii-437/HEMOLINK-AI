@@ -7,7 +7,6 @@ import {
   Bot,
   ClipboardCheck,
   Clock,
-  Contrast,
   Droplets,
   HeartHandshake,
   LayoutDashboard,
@@ -17,7 +16,6 @@ import {
   Sprout,
   Square,
   Volume2,
-  Wifi,
   WifiOff,
 } from "lucide-react";
 import { useAccessibility } from "../../context/AccessibilityContext";
@@ -37,12 +35,6 @@ export function AppLayout({ children }: AppLayoutProps) {
   const { profile, signOut, getToken } = useAuth();
   const { language, setLanguage, t, speechLang } = useI18n();
   const {
-    fontScale,
-    cycleFontScale,
-    highContrast,
-    toggleHighContrast,
-    lowDataMode,
-    toggleLowDataMode,
     isOnline,
     readingPage,
     readPageAloud,
@@ -115,6 +107,17 @@ export function AppLayout({ children }: AppLayoutProps) {
       <header className="top-nav">
         <HemoLinkLogo size={32} subtitle={ROLE_LABELS[role]} />
         <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+          <button
+            type="button"
+            className="btn-secondary btn-sm"
+            onClick={() => (readingPage ? stopReadingPage() : readPageAloud(speechLang))}
+            aria-label={readingPage ? "Stop reading page aloud" : "Read page aloud"}
+            title={readingPage ? "Stop Audio" : "Read Page Aloud"}
+          >
+            {readingPage ? <Square size={12} fill="currentColor" aria-hidden="true" /> : <Volume2 size={14} aria-hidden="true" />}
+            <span className="hide-mobile">{readingPage ? "Stop" : "Read"}</span>
+          </button>
+
           <select
             aria-label="Language"
             className="lang-select"
@@ -160,72 +163,11 @@ export function AppLayout({ children }: AppLayoutProps) {
         </div>
       </header>
 
-      <div className="a11y-toolbar" role="region" aria-label="Accessibility and display controls">
-        <div className="a11y-group">
-          <button
-            type="button"
-            className="a11y-chip"
-            onClick={() => cycleFontScale("down")}
-            disabled={fontScale === "normal"}
-            aria-label="Decrease text size"
-          >
-            A−
-          </button>
-          <button
-            type="button"
-            className="a11y-chip"
-            onClick={() => cycleFontScale("reset")}
-            aria-label="Reset text size"
-          >
-            A
-          </button>
-          <button
-            type="button"
-            className="a11y-chip"
-            onClick={() => cycleFontScale("up")}
-            disabled={fontScale === "xlarge"}
-            aria-label="Increase text size"
-          >
-            A+
-          </button>
-        </div>
-
-        <div className="a11y-group">
-          <button
-            type="button"
-            className={`a11y-chip ${highContrast ? "a11y-chip--active" : ""}`}
-            aria-pressed={highContrast}
-            onClick={toggleHighContrast}
-          >
-            <Contrast size={13} aria-hidden="true" />
-            <span>High Contrast</span>
-          </button>
-          <button
-            type="button"
-            className={`a11y-chip ${lowDataMode ? "a11y-chip--active" : ""}`}
-            aria-pressed={lowDataMode}
-            onClick={toggleLowDataMode}
-          >
-            <Wifi size={13} aria-hidden="true" />
-            <span>Low-Data Mode</span>
-          </button>
-          <button
-            type="button"
-            className={`a11y-chip ${readingPage ? "a11y-chip--active" : ""}`}
-            onClick={() => (readingPage ? stopReadingPage() : readPageAloud(speechLang))}
-            aria-label={readingPage ? "Stop reading page aloud" : "Read page aloud"}
-          >
-            {readingPage ? <Square size={11} fill="currentColor" aria-hidden="true" /> : <Volume2 size={13} aria-hidden="true" />}
-            <span>{readingPage ? "Stop Audio" : "Read Page"}</span>
-          </button>
-        </div>
-      </div>
-
       {!isOnline && (
         <div className="banner banner--warning" role="alert" style={{ margin: "0.75rem 1.25rem 0" }}>
           <WifiOff size={16} aria-hidden="true" />
           <span>
-            You are offline. Static guides (Blood Group Compatibility, Donation Education, Eligibility Self-Check, Organ Awareness, and Emergency Helplines) remain available.
+            You are offline. Static guides (Blood Group Compatibility, Donation Education, Eligibility Checklist, Organ Awareness, and Emergency Helplines) remain available.
           </span>
         </div>
       )}

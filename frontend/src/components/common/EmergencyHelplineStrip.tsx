@@ -1,30 +1,27 @@
-import { ExternalLink, PhoneCall, ShieldAlert } from "lucide-react";
+import { PhoneCall, ShieldAlert } from "lucide-react";
 import { useI18n } from "../../i18n/I18nContext";
 
 const HELPLINES = {
   en: {
     title: "24/7 Emergency Blood & Medical Helplines (India)",
-    sub: "If no matching stock is listed right now, dial immediately or check the official e-RaktKosh portal.",
+    sub: "If no matching stock is listed right now, dial immediately for emergency support.",
     amb: "108 Ambulance",
     health: "104 Health Info",
     nat: "112 Emergency",
-    erakt: "e-RaktKosh Portal",
   },
   ta: {
     title: "24/7 அவசர இரத்த மற்றும் மருத்துவ உதவி எண்கள்",
-    sub: "தற்போது இருப்பு இல்லையெனில் உடனடியாக அழைக்கவும் அல்லது அதிகாரப்பூர்வ e-RaktKosh தளத்தைப் பார்க்கவும்.",
+    sub: "தற்போது இருப்பு இல்லையெனில் உடனடியாக அவசர உதவி எண்களை அழைக்கவும்.",
     amb: "108 ஆம்புலன்ஸ்",
     health: "104 மருத்துவ உதவி",
     nat: "112 அவசரம்",
-    erakt: "e-RaktKosh தளம்",
   },
   hi: {
     title: "24/7 आपातकालीन रक्त और चिकित्सा हेल्पलाइन (भारत)",
-    sub: "यदि अभी स्टॉक उपलब्ध नहीं है, तो तुरंत कॉल करें या आधिकारिक e-RaktKosh पोर्टल देखें।",
+    sub: "यदि अभी स्टॉक उपलब्ध नहीं है, तो तुरंत आपातकालीन हेल्पलाइन पर कॉल करें।",
     amb: "108 एम्बुलेंस",
     health: "104 स्वास्थ्य सेवा",
     nat: "112 आपातकाल",
-    erakt: "e-RaktKosh पोर्टल",
   },
 };
 
@@ -39,7 +36,12 @@ export function EmergencyHelplineStrip() {
       style={{ borderColor: "rgba(184, 50, 69, 0.42)" }}
     >
       <div style={{ display: "flex", alignItems: "flex-start", gap: "0.6rem" }}>
-        <ShieldAlert size={18} color="var(--color-blood-red-text)" style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
+        <ShieldAlert
+          size={18}
+          color="var(--color-blood-red-text)"
+          style={{ flexShrink: 0, marginTop: 2 }}
+          aria-hidden="true"
+        />
         <div>
           <strong style={{ fontSize: "0.94rem" }}>{c.title}</strong>
           <p style={{ fontSize: "0.8rem", color: "var(--color-text-secondary)", marginTop: "0.15rem" }}>
@@ -59,16 +61,6 @@ export function EmergencyHelplineStrip() {
         <a href="tel:112" className="btn-secondary btn-sm" style={{ minHeight: 42 }}>
           <PhoneCall size={14} aria-hidden="true" />
           {c.nat}
-        </a>
-        <a
-          href="https://eraktkosh.mohfw.gov.in/"
-          target="_blank"
-          rel="noreferrer"
-          className="btn-secondary btn-sm"
-          style={{ minHeight: 42 }}
-        >
-          <ExternalLink size={14} aria-hidden="true" />
-          {c.erakt}
         </a>
       </div>
     </section>

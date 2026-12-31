@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Activity, Crosshair, ExternalLink, MapPinOff, RefreshCw, Share2 } from "lucide-react";
+import { Activity, AlertTriangle, Clock, Crosshair, ExternalLink, MapPinOff, PhoneCall, QrCode, RefreshCw, Share2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { EmergencyHelplineStrip } from "../components/common/EmergencyHelplineStrip";
+import { EmergencyQrCardModal } from "../components/common/EmergencyQrCardModal";
 import { ErrorBanner } from "../components/common/ErrorBanner";
 import { StatusBadge, type BadgeTone } from "../components/common/StatusBadge";
 import { AppLayout } from "../components/layout/AppLayout";
@@ -27,6 +28,7 @@ import {
   type RequestUrgency,
 } from "../types/domain";
 import { mapAuthError } from "../utils/authErrors";
+import { evaluateRequestSla } from "../utils/requestSla";
 
 const STATUS_TONE: Record<RequestStatus, BadgeTone> = {
   created: "neutral",
@@ -62,6 +64,8 @@ export function EmergencyRequestsPage() {
   const [capturingGps, setCapturingGps] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "info" | "error"; text: string } | null>(null);
   const [loading, setLoading] = useState(false);
+  const [qrRequest, setQrRequest] = useState<BloodRequest | null>(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   const load = useCallback(async () => {
     try {
@@ -94,7 +98,13 @@ export function EmergencyRequestsPage() {
     const timer = window.setInterval(() => {
       void load();
     }, 15000);
-    return () => window.clearInterval(timer);
+    const clock = window.setInterval(() => {
+      setNowMs(Date.now());
+    }, 30000);
+    return () => {
+      window.clearInterval(timer);
+      window.clearInterval(clock);
+    };
   }, [load]);
 
   const handleCreate = async (e: FormEvent) => {
@@ -402,6 +412,7 @@ export function EmergencyRequestsPage() {
               const activeLocs = locationsByReq[r.id] ?? [];
               const isOpen =
                 r.status !== "fulfilled" && r.status !== "cancelled" && r.status !== "expired";
+              const sla = evaluateRequestSla(r, nowMs);
               return (
                 <article key={r.id} className="info-card">
                   <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "0.5rem" }}>
@@ -409,6 +420,13 @@ export function EmergencyRequestsPage() {
                       {r.unitsNeeded}× {r.bloodGroup} ({r.componentCode}) — {r.hospitalName}, {r.city}
                     </strong>
                     <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap" }}>
+                      {isOpen && sla.level !== "none" && (
+                        <StatusBadge
+                          tone={sla.level === "escalate" ? "red" : sla.level === "warning" ? "amber" : "neutral"}
+                          label={`Waiting ${sla.elapsedLabel}`}
+                          showDot={sla.level !== "normal"}
+                        />
+                      )}
                       {role === "donor" && donorProfile && r.bloodGroup === donorProfile.bloodGroup && (
                         <StatusBadge tone="mint" label="Matches Your Group" showDot={false} />
                       )}
@@ -423,6 +441,64 @@ export function EmergencyRequestsPage() {
                   <p style={{ fontSize: "0.82rem", color: "var(--color-text-secondary)" }}>
                     Freshness check: {r.dataFreshnessNote}
                   </p>
+
+                  {isOpen && (sla.level === "warning" || sla.level === "escalate") && (
+                    <div
+                      role="alert"
+                      style={{
+                        padding: "0.7rem 0.85rem",
+                        borderRadius: "var(--radius-sm)",
+                        background:
+                          sla.level === "escalate"
+                            ? "rgba(184, 50, 69, 0.16)"
+                            : "rgba(233, 173, 73, 0.14)",
+                        border: `1px solid ${
+                          sla.level === "escalate"
+                            ? "rgba(184, 50, 69, 0.55)"
+                            : "rgba(233, 173, 73, 0.5)"
+                        }`,
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: "0.45rem",
+                      }}
+                    >
+                      <strong
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "0.4rem",
+                          fontSize: "0.84rem",
+                          color: sla.level === "escalate" ? "var(--color-blood-red-text)" : "var(--color-amber)",
+                        }}
+                      >
+                        {sla.level === "escalate" ? (
+                          <AlertTriangle size={15} aria-hidden="true" />
+                        ) : (
+                          <Clock size={15} aria-hidden="true" />
+                        )}
+                        {sla.level === "escalate"
+                          ? `Escalation Recommended — ${sla.elapsedLabel} without donor response`
+                          : `SLA Warning — ${sla.elapsedLabel} elapsed awaiting response`}
+                      </strong>
+                      <div style={{ display: "flex", gap: "0.45rem", flexWrap: "wrap" }}>
+                        <button
+                          type="button"
+                          className="btn-secondary btn-sm"
+                          onClick={() => setQrRequest(r)}
+                        >
+                          <QrCode size={13} aria-hidden="true" />
+                          Share QR Poster
+                        </button>
+                        <Link to="/facilities" className="btn-secondary btn-sm">
+                          Call Nearby Blood Bank
+                        </Link>
+                        <a href="tel:108" className="btn-danger btn-sm">
+                          <PhoneCall size={13} aria-hidden="true" />
+                          Call 108
+                        </a>
+                      </div>
+                    </div>
+                  )}
 
                   {activeLocs.length > 0 && (
                     <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", alignItems: "center" }}>
@@ -507,6 +583,14 @@ export function EmergencyRequestsPage() {
 
                   {isOpen && (
                     <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", marginTop: "0.25rem" }}>
+                      <button
+                        type="button"
+                        className="btn-secondary btn-sm"
+                        onClick={() => setQrRequest(r)}
+                      >
+                        <QrCode size={13} aria-hidden="true" />
+                        QR Poster
+                      </button>
                       <a
                         href={`https://wa.me/?text=${encodeURIComponent(
                           `URGENT BLOOD REQUEST (${r.urgency.toUpperCase()})\n` +
@@ -571,6 +655,7 @@ export function EmergencyRequestsPage() {
       </section>
 
       <EmergencyHelplineStrip />
+      <EmergencyQrCardModal request={qrRequest} onClose={() => setQrRequest(null)} />
     </AppLayout>
   );
 }

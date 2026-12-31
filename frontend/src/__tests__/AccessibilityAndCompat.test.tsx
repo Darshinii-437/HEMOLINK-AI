@@ -22,7 +22,7 @@ describe("BloodGroupCompatibilityCard & EmergencyHelplineStrip", () => {
     expect(screen.getByText(/Universal RBC Recipient/i)).toBeInTheDocument();
   });
 
-  it("renders one-tap tel: emergency helplines and e-RaktKosh portal link", () => {
+  it("renders one-tap tel: emergency helplines without e-RaktKosh link", () => {
     render(
       <I18nProvider>
         <EmergencyHelplineStrip />
@@ -32,9 +32,6 @@ describe("BloodGroupCompatibilityCard & EmergencyHelplineStrip", () => {
     expect(screen.getByRole("link", { name: /108 Ambulance/i })).toHaveAttribute("href", "tel:108");
     expect(screen.getByRole("link", { name: /104 Health Info/i })).toHaveAttribute("href", "tel:104");
     expect(screen.getByRole("link", { name: /112 Emergency/i })).toHaveAttribute("href", "tel:112");
-    expect(screen.getByRole("link", { name: /e-RaktKosh Portal/i })).toHaveAttribute(
-      "href",
-      "https://eraktkosh.mohfw.gov.in/"
-    );
+    expect(screen.queryByRole("link", { name: /e-RaktKosh/i })).not.toBeInTheDocument();
   });
 });

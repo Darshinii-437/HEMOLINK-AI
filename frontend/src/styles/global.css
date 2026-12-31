@@ -824,7 +824,7 @@ textarea {
 }
 
 /* =====================================================================
- * Accessibility (Blind / Low-Vision / Elderly), Offline & Low-Data Mode
+ * Accessibility Utilities & Emergency Helpline Strip
  * ===================================================================== */
 .sr-only {
   position: absolute;
@@ -853,132 +853,6 @@ textarea {
 
 .skip-link:focus {
   top: 0.75rem;
-}
-
-.a11y-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.45rem clamp(1rem, 3vw, 2.25rem);
-  background: rgba(5, 12, 10, 0.85);
-  border-bottom: 1px solid rgba(66, 214, 176, 0.14);
-}
-
-.a11y-group {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.35rem;
-}
-
-.a11y-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.32rem;
-  min-height: 36px;
-  padding: 0.3rem 0.68rem;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--color-border-strong);
-  background: rgba(12, 24, 21, 0.88);
-  color: var(--color-white);
-  font-size: 0.76rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.a11y-chip:hover:not(:disabled) {
-  border-color: var(--color-mint);
-}
-
-.a11y-chip:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-.a11y-chip--active {
-  background: var(--color-mint);
-  color: var(--color-ink-on-mint);
-  border-color: var(--color-mint);
-}
-
-/* Text scaling (A- / A / A+) for elderly & low-vision comfort */
-html[data-font-scale="large"] {
-  font-size: 112.5%;
-}
-
-html[data-font-scale="xlarge"] {
-  font-size: 125%;
-}
-
-/* High-Contrast Solid Mode (disables frosted glass, blurs & motion) */
-html[data-contrast="high"] body,
-html[data-contrast="high"] #root {
-  background: #000000 !important;
-  color: #ffffff !important;
-}
-
-html[data-contrast="high"] .surface-card,
-html[data-contrast="high"] .info-card,
-html[data-contrast="high"] .kpi-tile,
-html[data-contrast="high"] .auth-action-card,
-html[data-contrast="high"] .preview-frame,
-html[data-contrast="high"] .preview-tile,
-html[data-contrast="high"] .top-nav,
-html[data-contrast="high"] .sidebar,
-html[data-contrast="high"] .a11y-toolbar,
-html[data-contrast="high"] .ai-drawer {
-  background: #000000 !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-  border: 2px solid #ffffff !important;
-  box-shadow: none !important;
-}
-
-html[data-contrast="high"] .field-input,
-html[data-contrast="high"] .field-select,
-html[data-contrast="high"] .btn-secondary,
-html[data-contrast="high"] .a11y-chip {
-  background: #000000 !important;
-  color: #ffffff !important;
-  border: 2px solid #ffffff !important;
-}
-
-html[data-contrast="high"] .btn-primary,
-html[data-contrast="high"] .a11y-chip--active {
-  background: #00ffaa !important;
-  color: #000000 !important;
-  border: 2px solid #00ffaa !important;
-}
-
-html[data-contrast="high"] p,
-html[data-contrast="high"] span,
-html[data-contrast="high"] label {
-  color: #ffffff;
-}
-
-html[data-contrast="high"] .btn-primary *,
-html[data-contrast="high"] .a11y-chip--active * {
-  color: #000000 !important;
-}
-
-html[data-contrast="high"] :focus-visible {
-  outline: 3px solid #ffff00 !important;
-  outline-offset: 2px;
-}
-
-html[data-contrast="high"] .ambient-photo-layer,
-html[data-low-data="true"] .ambient-photo-layer {
-  background-image: none !important;
-  animation: none !important;
-}
-
-html[data-low-data="true"] .surface-card,
-html[data-low-data="true"] .top-nav,
-html[data-low-data="true"] .sidebar {
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
 }
 
 .helpline-strip {

@@ -7,15 +7,7 @@ import {
   type ReactNode,
 } from "react";
 
-export type FontScale = "normal" | "large" | "xlarge";
-
 interface AccessibilityContextValue {
-  fontScale: FontScale;
-  cycleFontScale: (direction: "up" | "down" | "reset") => void;
-  highContrast: boolean;
-  toggleHighContrast: () => void;
-  lowDataMode: boolean;
-  toggleLowDataMode: () => void;
   isOnline: boolean;
   announcement: string;
   announce: (msg: string) => void;
@@ -24,36 +16,15 @@ interface AccessibilityContextValue {
   stopReadingPage: () => void;
 }
 
-const STORAGE_KEYS = {
-  fontScale: "hemolink.a11y.fontScale",
-  highContrast: "hemolink.a11y.highContrast",
-  lowDataMode: "hemolink.a11y.lowDataMode",
-};
-
-const SCALE_ORDER: FontScale[] = ["normal", "large", "xlarge"];
+const LEGACY_KEYS = [
+  "hemolink.a11y.fontScale",
+  "hemolink.a11y.highContrast",
+  "hemolink.a11y.lowDataMode",
+];
 
 const AccessibilityContext = createContext<AccessibilityContextValue | null>(null);
 
-function readStored(key: string, fallback: string): string {
-  try {
-    const val = window.localStorage.getItem(key);
-    return val ?? fallback;
-  } catch {
-    return fallback;
-  }
-}
-
 export function AccessibilityProvider({ children }: { children: ReactNode }) {
-  const [fontScale, setFontScale] = useState<FontScale>(() => {
-    const saved = readStored(STORAGE_KEYS.fontScale, "normal");
-    return SCALE_ORDER.includes(saved as FontScale) ? (saved as FontScale) : "normal";
-  });
-  const [highContrast, setHighContrast] = useState<boolean>(
-    () => readStored(STORAGE_KEYS.highContrast, "false") === "true"
-  );
-  const [lowDataMode, setLowDataMode] = useState<boolean>(
-    () => readStored(STORAGE_KEYS.lowDataMode, "false") === "true"
-  );
   const [isOnline, setIsOnline] = useState<boolean>(() =>
     typeof navigator !== "undefined" ? navigator.onLine : true
   );
@@ -61,18 +32,19 @@ export function AccessibilityProvider({ children }: { children: ReactNode }) {
   const [readingPage, setReadingPage] = useState(false);
 
   useEffect(() => {
+    // Clear any previously saved font/contrast/low-data flags so standard layout stays crisp.
     const root = document.documentElement;
-    root.dataset.fontScale = fontScale;
-    root.dataset.contrast = highContrast ? "high" : "default";
-    root.dataset.lowData = lowDataMode ? "true" : "false";
+    delete root.dataset.fontScale;
+    delete root.dataset.contrast;
+    delete root.dataset.lowData;
     try {
-      window.localStorage.setItem(STORAGE_KEYS.fontScale, fontScale);
-      window.localStorage.setItem(STORAGE_KEYS.highContrast, String(highContrast));
-      window.localStorage.setItem(STORAGE_KEYS.lowDataMode, String(lowDataMode));
+      for (const k of LEGACY_KEYS) {
+        window.localStorage.removeItem(k);
+      }
     } catch {
       // Ignore storage quota errors
     }
-  }, [fontScale, highContrast, lowDataMode]);
+  }, []);
 
   useEffect(() => {
     const onOnline = () => {
@@ -81,7 +53,9 @@ export function AccessibilityProvider({ children }: { children: ReactNode }) {
     };
     const onOffline = () => {
       setIsOnline(false);
-      setAnnouncement("You are offline. Educational guides, blood group reference, and emergency helplines remain available.");
+      setAnnouncement(
+        "You are offline. Educational guides, blood group reference, and emergency helplines remain available."
+      );
     };
     window.addEventListener("online", onOnline);
     window.addEventListener("offline", onOffline);
@@ -95,42 +69,6 @@ export function AccessibilityProvider({ children }: { children: ReactNode }) {
     setAnnouncement("");
     window.setTimeout(() => setAnnouncement(msg), 40);
   }, []);
-
-  const cycleFontScale = useCallback(
-    (direction: "up" | "down" | "reset") => {
-      setFontScale((prev) => {
-        if (direction === "reset") {
-          announce("Text size reset to normal.");
-          return "normal";
-        }
-        const idx = SCALE_ORDER.indexOf(prev);
-        const nextIdx =
-          direction === "up"
-            ? Math.min(SCALE_ORDER.length - 1, idx + 1)
-            : Math.max(0, idx - 1);
-        const next = SCALE_ORDER[nextIdx];
-        announce(`Text size set to ${next}.`);
-        return next;
-      });
-    },
-    [announce]
-  );
-
-  const toggleHighContrast = useCallback(() => {
-    setHighContrast((prev) => {
-      const next = !prev;
-      announce(next ? "High-contrast solid mode enabled." : "Standard theme restored.");
-      return next;
-    });
-  }, [announce]);
-
-  const toggleLowDataMode = useCallback(() => {
-    setLowDataMode((prev) => {
-      const next = !prev;
-      announce(next ? "Low-data mode enabled. Background animation paused." : "Standard visual mode restored.");
-      return next;
-    });
-  }, [announce]);
 
   const stopReadingPage = useCallback(() => {
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
@@ -183,12 +121,6 @@ export function AccessibilityProvider({ children }: { children: ReactNode }) {
   return (
     <AccessibilityContext.Provider
       value={{
-        fontScale,
-        cycleFontScale,
-        highContrast,
-        toggleHighContrast,
-        lowDataMode,
-        toggleLowDataMode,
         isOnline,
         announcement,
         announce,
@@ -215,12 +147,6 @@ export function useAccessibility(): AccessibilityContextValue {
   if (!ctx) {
     // Graceful fallback inside isolated unit tests
     return {
-      fontScale: "normal",
-      cycleFontScale: () => {},
-      highContrast: false,
-      toggleHighContrast: () => {},
-      lowDataMode: false,
-      toggleLowDataMode: () => {},
       isOnline: true,
       announcement: "",
       announce: () => {},

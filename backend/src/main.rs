@@ -4,6 +4,7 @@ use std::sync::Arc;
 use hemolink_backend::auth::verifier::{FirebaseTokenVerifier, TokenVerifier};
 use hemolink_backend::config::AppConfig;
 use hemolink_backend::db::memory::InMemoryStore;
+use hemolink_backend::db::persistence::PersistBackend;
 use hemolink_backend::jobs::expiry_monitor::spawn_expiry_monitor;
 use hemolink_backend::routes::build_router;
 use hemolink_backend::state::AppState;
@@ -39,7 +40,11 @@ async fn main() {
         config.firebase_auth_emulator_host.clone(),
     ));
 
-    let store = Arc::new(InMemoryStore::new());
+    let persistence = PersistBackend::from_env();
+    let store = match persistence {
+        Some(backend) => Arc::new(InMemoryStore::with_persistence(backend).await),
+        None => Arc::new(InMemoryStore::new()),
+    };
 
     let state = AppState {
         config: Arc::new(config.clone()),

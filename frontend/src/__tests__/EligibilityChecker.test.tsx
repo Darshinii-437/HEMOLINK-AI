@@ -25,7 +25,7 @@ const donorProfile: UserProfile = {
 };
 
 describe("EligibilityCheckerPage", () => {
-  it("flags recent tattoo deferral and always displays medical disclaimer", async () => {
+  it("shows required checks with zero pre-filled defaults and flags entered deferrals", async () => {
     const user = userEvent.setup();
     const ctx: AuthContextValue = {
       firebaseUser: { uid: "fb-1" } as User,
@@ -54,11 +54,18 @@ describe("EligibilityCheckerPage", () => {
     );
 
     expect(screen.getByText(/not medical clearance/i)).toBeInTheDocument();
-    expect(screen.getByText(/Likely Meets General Reference Criteria/i)).toBeInTheDocument();
+    expect(screen.getByText(/Valid Government Photo ID/i)).toBeInTheDocument();
+    expect(screen.getByText(/Haemoglobin Level/i)).toBeInTheDocument();
 
+    // Nothing pre-filled / no verdict shown by default
+    expect(screen.getByLabelText(/Age \(years\)/i)).toHaveValue(null);
+    expect(screen.getByLabelText(/Weight \(kg\)/i)).toHaveValue(null);
+    expect(screen.getByLabelText(/Sex \(for recovery interval/i)).toHaveValue("");
+    expect(screen.getByText(/Awaiting Your Input/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Likely Meets General Reference Criteria/i)).not.toBeInTheDocument();
+
+    // User ticks recent tattoo -> review notice appears
     await user.click(screen.getByLabelText(/tattoo or body piercing/i));
-    expect(
-      screen.getByText(/Suggested Temporary Wait or Medical Review/i)
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Review Recommended Based on What You Entered/i)).toBeInTheDocument();
   });
 });

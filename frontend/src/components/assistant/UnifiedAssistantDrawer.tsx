@@ -817,7 +817,7 @@ export function UnifiedAssistantDrawer({
           {sending && (
             <div className="ai-msg ai-msg--assistant" role="status" aria-live="polite">
               <p style={{ color: "var(--color-mint)", fontSize: "0.85rem" }}>
-                {aiProvider === "gemini" ? "Gemini is thinking…" : "Thinking…"}
+                Thinking…
               </p>
             </div>
           )}

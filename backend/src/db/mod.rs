@@ -1,4 +1,5 @@
 pub mod memory;
+pub mod persistence;
 
 use axum::async_trait;
 use uuid::Uuid;

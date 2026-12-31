@@ -6,7 +6,7 @@ import { useI18n } from "../i18n/I18nContext";
 
 const CONTENT = {
   en: {
-    subtitle: "Verified general educational guidance (India NBTC / e-RaktKosh / WHO references).",
+    subtitle: "Verified general educational guidance (India NBTC / WHO references).",
     cards: [
       {
         title: "General Eligibility Criteria",

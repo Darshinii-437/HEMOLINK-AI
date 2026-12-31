@@ -133,6 +133,34 @@ pub async fn process_message(
         });
     }
 
+    // 3b. Strict medical / blood-donation domain scope check (refuses non-medical queries before hitting LLM)
+    if let Some(scope_reply) = safety::check_non_medical_block(input, language) {
+        append_turn(&mut session, "user", input, None, now);
+        append_turn(
+            &mut session,
+            "assistant",
+            &scope_reply,
+            Some(AgentCapability::Understand),
+            now,
+        );
+        session.updated_at = now;
+        let saved = state.domain.save_session(session).await?;
+        return Ok(AssistantResponse {
+            session_id: saved.id,
+            capability_used: AgentCapability::Understand,
+            reply: scope_reply,
+            language,
+            active_workflow: saved.active_workflow,
+            workflow_step: saved.workflow_step,
+            sources: vec!["HEMO LINK AI Medical Scope Policy".to_string()],
+            pending_action: saved.pending_action,
+            safety_disclaimer: Some(
+                "Medical, blood donation, organ donation awareness, and HEMO LINK AI questions only.".to_string(),
+            ),
+            data: None,
+        });
+    }
+
     // 4. UNDERSTAND capability: try optional real Gemini LLM first (when GEMINI_API_KEY is configured),
     // then fall back to the expanded 20+ topic grounded knowledge engine, and never repeat a blind boilerplate wall.
     let units = state

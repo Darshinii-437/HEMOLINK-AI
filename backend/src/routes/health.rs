@@ -13,6 +13,7 @@ pub struct HealthResponse {
     pub environment: String,
     pub emulator_mode: bool,
     pub ai_provider: &'static str,
+    pub storage_mode: &'static str,
 }
 
 pub async fn health_check(State(state): State<AppState>) -> Json<HealthResponse> {
@@ -23,5 +24,6 @@ pub async fn health_check(State(state): State<AppState>) -> Json<HealthResponse>
         environment: state.config.environment.to_string(),
         emulator_mode: state.config.firebase_auth_emulator_host.is_some(),
         ai_provider: crate::agent::llm::active_provider(),
+        storage_mode: crate::db::persistence::active_storage_mode(),
     })
 }

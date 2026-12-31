@@ -31,6 +31,10 @@ services:
       # Enter your fresh rotated Gemini API key privately in the Render dashboard (never commit it!).
       - key: GEMINI_API_KEY
         sync: false
+      # Optional: paste your Firebase Service Account JSON (hemo-link-ai-8472-ea543) privately in Render
+      # to enable FREE permanent Firestore cloud persistence across sleeps/redeploys.
+      - key: FIREBASE_SERVICE_ACCOUNT_JSON
+        sync: false
       - key: RUST_LOG
         value: info,hemolink_backend=info
 
