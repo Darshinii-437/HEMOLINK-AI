@@ -14,8 +14,6 @@ import {
   MapPin,
   ShieldCheck,
   Sprout,
-  Square,
-  Volume2,
   WifiOff,
 } from "lucide-react";
 import { useAccessibility } from "../../context/AccessibilityContext";
@@ -33,13 +31,8 @@ interface AppLayoutProps {
 
 export function AppLayout({ children }: AppLayoutProps) {
   const { profile, signOut, getToken } = useAuth();
-  const { language, setLanguage, t, speechLang } = useI18n();
-  const {
-    isOnline,
-    readingPage,
-    readPageAloud,
-    stopReadingPage,
-  } = useAccessibility();
+  const { language, setLanguage, t } = useI18n();
+  const { isOnline } = useAccessibility();
   const location = useLocation();
   const [aiOpen, setAiOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -107,17 +100,6 @@ export function AppLayout({ children }: AppLayoutProps) {
       <header className="top-nav">
         <HemoLinkLogo size={32} subtitle={ROLE_LABELS[role]} />
         <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-          <button
-            type="button"
-            className="btn-secondary btn-sm"
-            onClick={() => (readingPage ? stopReadingPage() : readPageAloud(speechLang))}
-            aria-label={readingPage ? "Stop reading page aloud" : "Read page aloud"}
-            title={readingPage ? "Stop Audio" : "Read Page Aloud"}
-          >
-            {readingPage ? <Square size={12} fill="currentColor" aria-hidden="true" /> : <Volume2 size={14} aria-hidden="true" />}
-            <span className="hide-mobile">{readingPage ? "Stop" : "Read"}</span>
-          </button>
-
           <select
             aria-label="Language"
             className="lang-select"
