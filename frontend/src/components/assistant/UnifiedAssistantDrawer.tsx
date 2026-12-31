@@ -187,12 +187,20 @@ export function UnifiedAssistantDrawer({
   const [activeWorkflow, setActiveWorkflow] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [listening, setListening] = useState(false);
+  const [micLevel, setMicLevel] = useState(0); // 0..1 live microphone volume
+  const [micHeardSound, setMicHeardSound] = useState(false);
+  const [micSilentWarning, setMicSilentWarning] = useState(false);
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [speakingMsgId, setSpeakingMsgId] = useState<string | null>(null);
   const [voiceWarning, setVoiceWarning] = useState<string | null>(null);
 
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const micStreamRef = useRef<MediaStream | null>(null);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const meterRafRef = useRef<number | null>(null);
+  const silenceCheckTimerRef = useRef<number | null>(null);
+  const heardSoundRef = useRef(false);
   const committedTextRef = useRef("");
   const finalTranscriptRef = useRef("");
   const latestTranscriptRef = useRef("");
@@ -210,6 +218,93 @@ export function UnifiedAssistantDrawer({
       silenceTimerRef.current = null;
     }
   }, []);
+
+  const stopMicMeter = useCallback(() => {
+    if (meterRafRef.current !== null) {
+      window.cancelAnimationFrame(meterRafRef.current);
+      meterRafRef.current = null;
+    }
+    if (silenceCheckTimerRef.current !== null) {
+      window.clearTimeout(silenceCheckTimerRef.current);
+      silenceCheckTimerRef.current = null;
+    }
+    if (micStreamRef.current) {
+      for (const track of micStreamRef.current.getTracks()) {
+        try {
+          track.stop();
+        } catch {
+          // ignore
+        }
+      }
+      micStreamRef.current = null;
+    }
+    if (audioCtxRef.current) {
+      try {
+        void audioCtxRef.current.close();
+      } catch {
+        // ignore
+      }
+      audioCtxRef.current = null;
+    }
+    setMicLevel(0);
+    setMicHeardSound(false);
+    setMicSilentWarning(false);
+    heardSoundRef.current = false;
+  }, []);
+
+  const startMicMeter = useCallback(async () => {
+    stopMicMeter();
+    if (
+      typeof navigator === "undefined" ||
+      !navigator.mediaDevices?.getUserMedia
+    ) {
+      return;
+    }
+    const AudioCtx =
+      window.AudioContext ??
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      micStreamRef.current = stream;
+      const ctx = new AudioCtx();
+      audioCtxRef.current = ctx;
+      const src = ctx.createMediaStreamSource(stream);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 256;
+      src.connect(analyser);
+      const data = new Uint8Array(analyser.frequencyBinCount);
+
+      silenceCheckTimerRef.current = window.setTimeout(() => {
+        if (!heardSoundRef.current) {
+          setMicSilentWarning(true);
+        }
+      }, 3000);
+
+      const tick = () => {
+        if (!audioCtxRef.current) return;
+        analyser.getByteTimeDomainData(data);
+        let sumSq = 0;
+        for (let i = 0; i < data.length; i++) {
+          const norm = (data[i] - 128) / 128;
+          sumSq += norm * norm;
+        }
+        const rms = Math.sqrt(sumSq / data.length);
+        const level = Math.min(1, rms * 4.5);
+        setMicLevel(level);
+        if (level > 0.14) {
+          heardSoundRef.current = true;
+          setMicHeardSound(true);
+          setMicSilentWarning(false);
+        }
+        meterRafRef.current = window.requestAnimationFrame(tick);
+      };
+      meterRafRef.current = window.requestAnimationFrame(tick);
+    } catch {
+      // Non-blocking: SpeechRecognition continues even if browser blocks parallel mic meter.
+    }
+  }, [stopMicMeter]);
 
   // Fetch live LLM provider status when drawer opens (never exposes secrets)
   useEffect(() => {
@@ -432,6 +527,7 @@ export function UnifiedAssistantDrawer({
     if (!open) {
       stopSpeaking();
       clearSilenceTimer();
+      stopMicMeter();
       autoSendPendingRef.current = false;
       if (recognitionRef.current) {
         try {
@@ -473,14 +569,15 @@ export function UnifiedAssistantDrawer({
     return () => {
       window.removeEventListener("keydown", handleKey);
     };
-  }, [open, onClose, stopSpeaking, clearSilenceTimer]);
+  }, [open, onClose, stopSpeaking, clearSilenceTimer, stopMicMeter]);
 
   useEffect(
     () => () => {
       stopSpeaking();
       clearSilenceTimer();
+      stopMicMeter();
     },
-    [stopSpeaking, clearSilenceTimer]
+    [stopSpeaking, clearSilenceTimer, stopMicMeter]
   );
 
   if (!open) return null;
@@ -542,6 +639,7 @@ export function UnifiedAssistantDrawer({
 
     if (listening && recognitionRef.current) {
       autoSendPendingRef.current = autoSendVoice && Boolean(latestTranscriptRef.current.trim());
+      stopMicMeter();
       try {
         recognitionRef.current.stop();
       } catch {
@@ -617,6 +715,7 @@ export function UnifiedAssistantDrawer({
 
       rec.onerror = (ev) => {
         clearSilenceTimer();
+        stopMicMeter();
         autoSendPendingRef.current = false;
         setListening(false);
         setLiveTranscript("");
@@ -631,6 +730,7 @@ export function UnifiedAssistantDrawer({
 
       rec.onend = () => {
         clearSilenceTimer();
+        stopMicMeter();
         setListening(false);
         setLiveTranscript("");
         const captured = latestTranscriptRef.current.trim();
@@ -643,8 +743,10 @@ export function UnifiedAssistantDrawer({
       recognitionRef.current = rec;
       rec.start();
       setListening(true);
+      void startMicMeter();
     } catch {
       clearSilenceTimer();
+      stopMicMeter();
       setListening(false);
       setLiveTranscript("");
       setVoiceWarning(t("voiceUnsupported"));
@@ -856,20 +958,57 @@ export function UnifiedAssistantDrawer({
 
         <form className="ai-drawer-composer" onSubmit={handleSubmit}>
           {isSpeaking && (
-            <button
-              type="button"
-              className="btn-danger btn-sm"
-              style={{ width: "100%", marginBottom: "0.2rem" }}
-              onClick={stopSpeaking}
-            >
-              <Square size={12} fill="currentColor" aria-hidden="true" />
-              Stop Voice Playback
-            </button>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.5rem", marginBottom: "0.2rem" }}>
+              <div className="voice-eq voice-eq--speaking" aria-label="AI is speaking aloud">
+                <span /><span /><span /><span /><span />
+                <strong style={{ fontSize: "0.74rem", marginLeft: "0.35rem" }}>Speaking aloud…</strong>
+              </div>
+              <button
+                type="button"
+                className="btn-danger btn-sm"
+                onClick={stopSpeaking}
+              >
+                <Square size={12} fill="currentColor" aria-hidden="true" />
+                Stop Voice Playback
+              </button>
+            </div>
           )}
           {listening && (
-            <div style={{ fontSize: "0.74rem", color: "var(--color-mint)", padding: "0.1rem 0.2rem" }}>
-              Listening ({activeSpeechCode}){autoSendVoice ? " · auto-sends on pause" : ""}…{" "}
-              {liveTranscript || "Speak clearly now"}
+            <div
+              className="voice-status-bar"
+              role="status"
+              aria-live="polite"
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
+                <div className="voice-meter" aria-label={`Microphone level ${Math.round(micLevel * 100)}%`}>
+                  {[0.55, 0.9, 1.0, 0.8, 0.5].map((mult, idx) => (
+                    <span
+                      key={idx}
+                      style={{
+                        height: `${Math.max(4, Math.round(micLevel * mult * 20))}px`,
+                        background: micHeardSound ? "var(--color-mint)" : "var(--color-amber)",
+                      }}
+                    />
+                  ))}
+                </div>
+                <strong style={{ fontSize: "0.74rem", color: micSilentWarning ? "var(--color-amber)" : "var(--color-mint)" }}>
+                  {micSilentWarning
+                    ? "No sound detected — check mic or speak louder"
+                    : micHeardSound
+                      ? `Hearing you (${activeSpeechCode})`
+                      : `Listening — speak now (${activeSpeechCode})`}
+                </strong>
+                {autoSendVoice && (
+                  <span style={{ fontSize: "0.69rem", color: "var(--color-text-muted)" }}>
+                    · auto-sends on pause
+                  </span>
+                )}
+              </div>
+              {liveTranscript && (
+                <p style={{ fontSize: "0.76rem", color: "var(--color-white)", marginTop: "0.2rem" }}>
+                  “{liveTranscript}”
+                </p>
+              )}
             </div>
           )}
           <div className="ai-composer-row">

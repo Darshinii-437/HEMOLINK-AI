@@ -861,6 +861,56 @@ textarea {
   gap: 0.75rem;
 }
 
+/* Live Microphone Level Meter & AI Speaking Indicator */
+.voice-status-bar {
+  padding: 0.45rem 0.65rem;
+  margin-bottom: 0.25rem;
+  border-radius: var(--radius-sm);
+  background: rgba(7, 59, 50, 0.35);
+  border: 1px solid rgba(66, 214, 176, 0.32);
+}
+
+.voice-meter {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 20px;
+}
+
+.voice-meter span {
+  display: inline-block;
+  width: 3px;
+  min-height: 4px;
+  border-radius: 9999px;
+  transition: height 60ms linear;
+}
+
+.voice-eq {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--color-mint);
+}
+
+.voice-eq--speaking span {
+  display: inline-block;
+  width: 3px;
+  height: 14px;
+  border-radius: 9999px;
+  background: var(--color-mint);
+  animation: voice-pulse 0.85s ease-in-out infinite;
+}
+
+.voice-eq--speaking span:nth-child(2) { animation-delay: 0.12s; }
+.voice-eq--speaking span:nth-child(3) { animation-delay: 0.24s; }
+.voice-eq--speaking span:nth-child(4) { animation-delay: 0.36s; }
+.voice-eq--speaking span:nth-child(5) { animation-delay: 0.48s; }
+
+@keyframes voice-pulse {
+  0%, 100% { transform: scaleY(0.35); opacity: 0.55; }
+  50% { transform: scaleY(1); opacity: 1; }
+}
+
 @media (max-width: 640px) {
   .role-grid,
   .form-grid-2,
